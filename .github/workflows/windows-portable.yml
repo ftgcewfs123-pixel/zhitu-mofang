@@ -110,17 +110,22 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $name = "智图魔方-win64-$env:VARIANT"
+          # tar.exe on the runner replaces non-ASCII paths with "?", so the
+          # staging folder and zip use ASCII names. The exe inside stays 智图魔方.exe.
+          $name = "portable-$env:VARIANT"
+          $zip = "zhitu-mofang-win64-$env:VARIANT.zip"
           if (Test-Path $name) { Remove-Item -Recurse -Force $name }
+          if (Test-Path $zip) { Remove-Item -Force $zip }
           New-Item -ItemType Directory -Force -Path $name | Out-Null
           Copy-Item -Recurse iopaint "$name\iopaint"
           Copy-Item -Recurse assets "$name\assets"
           Copy-Item -Recurse docs "$name\docs"
-          Copy-Item main.py, LICENSE, NOTICE, README.md, requirements.txt "$name\"
+          Copy-Item main.py, LICENSE, NOTICE, README.md, requirements.txt -Destination $name
           if (Test-Path THIRD_PARTY_NOTICES.md) { Copy-Item THIRD_PARTY_NOTICES.md "$name\" }
           Copy-Item "packaging\dist\ZhituMofang.exe" "$name\智图魔方.exe"
           Copy-Item "packaging\dist\ZhituMofang.exe" "$name\ZhituMofang.exe"
-          Copy-Item packaging\create_shortcut.ps1, "packaging\创建桌面快捷方式.bat" "$name\"
+          Copy-Item "packaging\create_shortcut.ps1" "$name\"
+          Copy-Item "packaging\创建桌面快捷方式.bat" "$name\"
           Copy-Item -Recurse runtime "$name\runtime"
           Set-Content -Path "$name\variant.txt" -Value $env:VARIANT -Encoding ascii
           @"
@@ -129,15 +134,18 @@ jobs:
             "device": "$(if ($env:VARIANT -eq 'cuda') { 'cuda' } else { 'cpu' })",
             "port": 17356
           }
-          "@ | Set-Content -Path "$name\zhitu.config.json" -Encoding utf8
+          "@ | Set-Content -Path "$name\zhitu.config.json" -Encoding utf8NoBOM
           Get-ChildItem $name -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
-          tar -a -c -f "$name.zip" -C $name .
-          Get-Item "$name.zip" | Select-Object FullName, Length
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $stagePath = (Resolve-Path $name).Path
+          $zipPath = Join-Path (Get-Location) $zip
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($stagePath, $zipPath)
+          Get-Item $zipPath | Select-Object FullName, Length
 
       - name: Upload portable zip
         uses: actions/upload-artifact@v4
         with:
           name: zhitu-mofang-win64-${{ env.VARIANT }}
-          path: 智图魔方-win64-${{ env.VARIANT }}.zip
+          path: zhitu-mofang-win64-${{ env.VARIANT }}.zip
           if-no-files-found: error
           retention-days: 14
