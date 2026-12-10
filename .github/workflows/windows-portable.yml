@@ -90,9 +90,12 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           python -m pip install pyinstaller pywebview pillow
+          # The spec file lives in packaging\, so a relative icon path is
+          # resolved there and misses assets\brand\icon.ico.
+          $icon = (Resolve-Path "assets\brand\icon.ico").Path
           python -m PyInstaller --noconfirm --clean --onefile --windowed `
             --name "ZhituMofang" `
-            --icon "assets\brand\icon.ico" `
+            --icon "$icon" `
             --hidden-import webview `
             --collect-all webview `
             --distpath packaging\dist `
