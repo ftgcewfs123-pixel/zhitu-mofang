@@ -26,6 +26,7 @@ import gradio as gr
 from iopaint.download import scan_models
 from loguru import logger
 
+from iopaint.brand import load_brand
 from iopaint.const import *
 
 _config_file: Path = None
@@ -74,7 +75,7 @@ def load_config(p: Path) -> WebConfig:
             try:
                 return WebConfig(**{**default_configs, **json.load(f)})
             except JSONDecodeError:
-                print("Load config file failed, using default configs")
+                print("读取配置失败，改用默认配置")
                 return WebConfig(**default_configs)
     else:
         return WebConfig(**default_configs)
@@ -122,16 +123,16 @@ def save_config(
     config.model = config.model.strip()
     print(config.model_dump_json(indent=4))
     if config.input and not os.path.exists(config.input):
-        return "[Error] Input file or directory does not exist"
+        return "[错误] 输入文件或目录不存在"
 
     current_time = datetime.now().strftime("%H:%M:%S")
-    msg = f"[{current_time}] Successful save config to: {str(_config_file.absolute())}"
+    msg = f"[{current_time}] 配置已保存到：{str(_config_file.absolute())}"
     logger.info(msg)
     try:
         with open(_config_file, "w", encoding="utf-8") as f:
             f.write(config.model_dump_json(indent=4))
     except Exception as e:
-        return f"Save configure file failed: {str(e)}"
+        return f"保存配置失败：{str(e)}"
     return msg
 
 
@@ -146,42 +147,41 @@ def main(config_file: Path):
     init_config = load_config(config_file)
     downloaded_models = [it.name for it in scan_models()]
 
-    with gr.Blocks() as demo:
+    with gr.Blocks(title=load_brand()["name"]) as demo:
         with gr.Row():
             with gr.Column():
-                gr.Textbox(config_file, label="Config file", interactive=False)
+                gr.Textbox(config_file, label="配置文件", interactive=False)
             with gr.Column():
-                save_btn = gr.Button(value="Save configurations")
+                save_btn = gr.Button(value="保存配置")
                 message = gr.HTML()
 
         with gr.Tabs():
-            with gr.Tab("Common"):
+            with gr.Tab("常规"):
                 with gr.Row():
-                    host = gr.Textbox(init_config.host, label="Host")
-                    port = gr.Number(init_config.port, label="Port", precision=0)
+                    host = gr.Textbox(init_config.host, label="主机")
+                    port = gr.Number(init_config.port, label="端口", precision=0)
                     inbrowser = gr.Checkbox(init_config.inbrowser, label=INBROWSER_HELP)
 
                 with gr.Row():
                     recommend_model = gr.Dropdown(
                         ["lama", "mat", "migan"] + DIFFUSION_MODELS,
-                        label="Recommended Models",
+                        label="推荐模型",
                     )
                     downloaded_model = gr.Dropdown(
-                        downloaded_models, label="Downloaded Models"
+                        downloaded_models, label="已下载模型"
                     )
                 with gr.Column():
                     model = gr.Textbox(
                         init_config.model,
-                        label="Current Model. Model will be automatically downloaded. "
-                        "You can select a model in Recommended Models or Downloaded Models or manually enter the SD/SDXL model ID from HuggingFace, for example, runwayml/stable-diffusion-inpainting.",
+                        label="当前模型。若本地没有，启动时会自动下载。可以从推荐模型或已下载模型中选择，也可以手动填写 Hugging Face 上的 SD/SDXL 模型 ID，例如 runwayml/stable-diffusion-inpainting。",
                     )
 
                 device = gr.Radio(
-                    Device.values(), label="Device", value=init_config.device
+                    Device.values(), label="运行设备", value=init_config.device
                 )
                 quality = gr.Slider(
                     value=95,
-                    label=f"Image Quality ({QUALITY_HELP})",
+                    label=f"图片质量（{QUALITY_HELP}）",
                     minimum=75,
                     maximum=100,
                     step=1,
@@ -208,30 +208,30 @@ def main(config_file: Path):
                     )
                     input = gr.Textbox(
                         init_config.input,
-                        label=f"Input file or directory. {INPUT_HELP}",
+                        label=f"输入文件或目录。{INPUT_HELP}",
                     )
                     output_dir = gr.Textbox(
                         init_config.output_dir,
-                        label=f"Output directory. {OUTPUT_DIR_HELP}",
+                        label=f"输出目录。{OUTPUT_DIR_HELP}",
                     )
                     mask_dir = gr.Textbox(
                         init_config.mask_dir,
-                        label=f"Mask directory. {MASK_DIR_HELP}",
+                        label=f"蒙版目录。{MASK_DIR_HELP}",
                     )
 
-            with gr.Tab("Plugins"):
+            with gr.Tab("插件"):
                 with gr.Row():
                     enable_interactive_seg = gr.Checkbox(
                         init_config.enable_interactive_seg, label=INTERACTIVE_SEG_HELP
                     )
                     interactive_seg_model = gr.Radio(
                         InteractiveSegModel.values(),
-                        label=f"Segment Anything models. {INTERACTIVE_SEG_MODEL_HELP}",
+                        label=f"Segment Anything 模型。{INTERACTIVE_SEG_MODEL_HELP}",
                         value=init_config.interactive_seg_model,
                     )
                     interactive_seg_device = gr.Radio(
                         Device.values(),
-                        label="Segment Anything Device",
+                        label="分割模型设备",
                         value=init_config.interactive_seg_device,
                     )
                 with gr.Row():
@@ -245,7 +245,7 @@ def main(config_file: Path):
                     )
                     remove_bg_model = gr.Radio(
                         RemoveBGModel.values(),
-                        label="Remove bg model",
+                        label="去背模型",
                         value=init_config.remove_bg_model,
                     )
                 with gr.Row():
@@ -259,12 +259,12 @@ def main(config_file: Path):
                     )
                     realesrgan_device = gr.Radio(
                         Device.values(),
-                        label="RealESRGAN Device",
+                        label="RealESRGAN 设备",
                         value=init_config.realesrgan_device,
                     )
                     realesrgan_model = gr.Radio(
                         RealESRGANModel.values(),
-                        label="RealESRGAN model",
+                        label="RealESRGAN 模型",
                         value=init_config.realesrgan_model,
                     )
                 with gr.Row():
@@ -273,7 +273,7 @@ def main(config_file: Path):
                     )
                     gfpgan_device = gr.Radio(
                         Device.values(),
-                        label="GFPGAN Device",
+                        label="GFPGAN 设备",
                         value=init_config.gfpgan_device,
                     )
                 with gr.Row():
@@ -282,7 +282,7 @@ def main(config_file: Path):
                     )
                     restoreformer_device = gr.Radio(
                         Device.values(),
-                        label="RestoreFormer Device",
+                        label="RestoreFormer 设备",
                         value=init_config.restoreformer_device,
                     )
 

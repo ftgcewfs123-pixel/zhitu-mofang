@@ -1,6 +1,10 @@
 import os
 from typing import List
 
+from iopaint.brand import load_brand
+
+_BRAND_NAME = load_brand()["name"]
+
 INSTRUCT_PIX2PIX_NAME = "timbrooks/instruct-pix2pix"
 KANDINSKY22_NAME = "kandinsky-community/kandinsky-2-2-decoder-inpaint"
 POWERPAINT_NAME = "Sanster/PowerPaint-V1-stable-diffusion-inpainting"
@@ -37,24 +41,15 @@ DIFFUSION_MODELS = [
     ANYTEXT_NAME,
 ]
 
-NO_HALF_HELP = """
-Using full precision(fp32) model.
-If your diffusion model generate result is always black or green, use this argument.
-"""
+NO_HALF_HELP = "使用全精度 fp32。如果扩散模型结果总是黑色或绿色，请开启此项。"
 
-CPU_OFFLOAD_HELP = """
-Offloads diffusion model's weight to CPU RAM, significantly reducing vRAM usage.
-"""
+CPU_OFFLOAD_HELP = "把扩散模型权重卸载到内存，以降低显存占用。"
 
-LOW_MEM_HELP = "Enable attention slicing and vae tiling to save memory."
+LOW_MEM_HELP = "开启注意力切片和 VAE 分块，降低显存占用。"
 
-DISABLE_NSFW_HELP = """
-Disable NSFW checker for diffusion model.
-"""
+DISABLE_NSFW_HELP = "关闭扩散模型的 NSFW 检查。"
 
-CPU_TEXTENCODER_HELP = """
-Run diffusion models text encoder on CPU to reduce vRAM usage.
-"""
+CPU_TEXTENCODER_HELP = "在 CPU 上运行文本编码器，以降低显存占用。"
 
 SD_CONTROLNET_CHOICES: List[str] = [
     "lllyasviel/control_v11p_sd15_canny",
@@ -90,47 +85,32 @@ SDXL_BRUSHNET_CHOICES = [
     "Regulus0725/random_mask_brushnet_ckpt_sdxl_regulus_v1"
 ]
 
-LOCAL_FILES_ONLY_HELP = """
-When loading diffusion models, using local files only, not connect to HuggingFace server.
-"""
+LOCAL_FILES_ONLY_HELP = "加载扩散模型时只使用本地文件，不连接 Hugging Face。"
 
 DEFAULT_MODEL_DIR = os.path.abspath(
     os.getenv("XDG_CACHE_HOME", os.path.join(os.path.expanduser("~"), ".cache"))
 )
 
-MODEL_DIR_HELP = f"""
-Model download directory (by setting XDG_CACHE_HOME environment variable), by default model download to {DEFAULT_MODEL_DIR}
-"""
+MODEL_DIR_HELP = f"模型下载目录（也可设置环境变量 XDG_CACHE_HOME）。默认下载到 {DEFAULT_MODEL_DIR}"
 
-OUTPUT_DIR_HELP = """
-Result images will be saved to output directory automatically.
-"""
+OUTPUT_DIR_HELP = "处理结果会自动保存到输出目录。"
 
-MASK_DIR_HELP = """
-You can view masks in FileManager
-"""
+MASK_DIR_HELP = "可以在文件管理中查看蒙版。"
 
-INPUT_HELP = """
-If input is image, it will be loaded by default.
-If input is directory, you can browse and select image in file manager.
-"""
+INPUT_HELP = "输入是图片时会默认打开；输入是文件夹时可以在文件管理中浏览。"
 
-GUI_HELP = """
-Launch Lama Cleaner as desktop app
-"""
+GUI_HELP = f"以桌面应用方式启动{_BRAND_NAME}"
 
-QUALITY_HELP = """
-Quality of image encoding, 0-100. Default is 95, higher quality will generate larger file size.
-"""
+QUALITY_HELP = "图片编码质量，0-100。默认 95，质量越高文件越大。"
 
-INTERACTIVE_SEG_HELP = "Enable interactive segmentation using Segment Anything."
-INTERACTIVE_SEG_MODEL_HELP = "Model size: mobile_sam < vit_b < vit_l < vit_h. Bigger model size means better segmentation but slower speed."
-REMOVE_BG_HELP = "Enable remove background plugin."
-REMOVE_BG_DEVICE_HELP = "Device for remove background plugin. 'cuda' only supports briaai models(briaai/RMBG-1.4 and briaai/RMBG-2.0)"
-ANIMESEG_HELP = "Enable anime segmentation plugin. Always run on CPU"
-REALESRGAN_HELP = "Enable realesrgan super resolution"
-GFPGAN_HELP = "Enable GFPGAN face restore. To also enhance background, use with --enable-realesrgan"
-RESTOREFORMER_HELP = "Enable RestoreFormer face restore. To also enhance background, use with --enable-realesrgan"
-GIF_HELP = "Enable GIF plugin. Make GIF to compare original and cleaned image"
+INTERACTIVE_SEG_HELP = "启用 Segment Anything 交互式分割。"
+INTERACTIVE_SEG_MODEL_HELP = "模型大小：mobile_sam < vit_b < vit_l < vit_h。越大越准，也越慢。"
+REMOVE_BG_HELP = "启用去除背景插件。BRIA RMBG 权重仅限非商业用途。"
+REMOVE_BG_DEVICE_HELP = "去背插件设备。cuda 仅支持 briaai 模型（briaai/RMBG-1.4 与 briaai/RMBG-2.0）。"
+ANIMESEG_HELP = "启用动漫分割插件。该插件始终在 CPU 上运行。"
+REALESRGAN_HELP = "启用 RealESRGAN 超分辨率。"
+GFPGAN_HELP = "启用人脸修复 GFPGAN。若要同时增强背景，请同时启用 RealESRGAN。"
+RESTOREFORMER_HELP = "启用人脸修复 RestoreFormer。若要同时增强背景，请同时启用 RealESRGAN。"
+GIF_HELP = "启用 GIF 插件，用来对比原图和修复结果。"
 
-INBROWSER_HELP = "Automatically launch IOPaint in a new tab on the default browser"
+INBROWSER_HELP = f"启动后用默认浏览器打开{_BRAND_NAME}"

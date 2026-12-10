@@ -1,3 +1,4 @@
+# 智图魔方修改：产品名称、中文下载进度提示。推理流程未改。
 import webbrowser
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,11 +10,18 @@ from loguru import logger
 from typer import Option
 from typer_config import use_json_config
 
+from iopaint.brand import load_brand
 from iopaint.const import *
+from iopaint.progress import report
 from iopaint.runtime import setup_model_dir, dump_environment_info, check_device
 from iopaint.schema import InteractiveSegModel, Device, RealESRGANModel, RemoveBGModel
 
-typer_app = typer.Typer(pretty_exceptions_show_locals=False, add_completion=False)
+_BRAND = load_brand()
+typer_app = typer.Typer(
+    pretty_exceptions_show_locals=False,
+    add_completion=False,
+    help=f"{_BRAND['name']} · {_BRAND['tagline']}",
+)
 
 
 @typer_app.command(help="Install all plugins dependencies")
@@ -94,7 +102,7 @@ def run(
     batch_inpaint(model, device, image, mask, output, config, concat)
 
 
-@typer_app.command(help="Start IOPaint server")
+@typer_app.command(help="启动本地服务")
 @use_json_config()
 def start(
     host: str = Option("127.0.0.1"),
@@ -181,7 +189,13 @@ def start(
     scanned_models = scan_models()
     if model not in [it.name for it in scanned_models]:
         logger.info(f"{model} not found in {model_dir}, try to downloading")
+        report(f"本地没有模型 {model}，开始下载。请保持网络连接。", 0)
         cli_download_model(model)
+        report(f"模型 {model} 已下载完成", 100)
+    else:
+        report(f"模型 {model} 已在本地，无需下载", 100)
+
+    report("正在加载模型并启动本地服务，请稍候…", None)
 
     from iopaint.api import Api
     from iopaint.schema import ApiConfig
@@ -192,7 +206,7 @@ def start(
             webbrowser.open(f"http://localhost:{port}", new=0, autoraise=True)
         yield
 
-    app = FastAPI(lifespan=lifespan)
+    app = FastAPI(title=_BRAND["name"], lifespan=lifespan)
 
     api_config = ApiConfig(
         host=host,
@@ -230,7 +244,7 @@ def start(
     api.launch()
 
 
-@typer_app.command(help="Start IOPaint web config page")
+@typer_app.command(help="打开配置页面")
 def start_web_config(
     config_file: Path = Option("config.json"),
 ):

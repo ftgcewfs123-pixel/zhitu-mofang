@@ -27,6 +27,6 @@
       ]
     }
   },
-  "include": ["src"],
+  "include": ["src", "../iopaint/brand.json"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

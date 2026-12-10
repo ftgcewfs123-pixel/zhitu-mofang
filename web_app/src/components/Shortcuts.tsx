@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "./ui/dialog"
 import useHotKey from "@/hooks/useHotkey"
+import { useI18n } from "@/i18n"
 
 interface ShortcutProps {
   content: string
@@ -43,6 +44,7 @@ const CmdOrCtrl = () => {
 
 export function Shortcuts() {
   const [open, toggleOpen] = useToggle(false)
+  const { t } = useI18n()
 
   useHotKey("h", () => {
     toggleOpen()
@@ -51,31 +53,28 @@ export function Shortcuts() {
   return (
     <Dialog open={open} onOpenChange={toggleOpen}>
       <DialogTrigger asChild>
-        <IconButton tooltip="Hotkeys">
+        <IconButton tooltip={t("hotkeys")}>
           <Keyboard />
         </IconButton>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Hotkeys</DialogTitle>
+          <DialogTitle>{t("hotkeys")}</DialogTitle>
           <div className="flex gap-2 flex-col pt-4">
-            <ShortCut content="Pan" keys={["Space + Drag"]} />
-            <ShortCut content="Reset Zoom/Pan" keys={["Esc"]} />
-            <ShortCut content="Decrease Brush Size" keys={["["]} />
-            <ShortCut content="Increase Brush Size" keys={["]"]} />
-            <ShortCut content="View Original Image" keys={["Hold Tab"]} />
+            <ShortCut content={t("hotkeyPan")} keys={[t("spaceDrag")]} />
+            <ShortCut content={t("hotkeyReset")} keys={["Esc"]} />
+            <ShortCut content={t("hotkeyBrushDown")} keys={["["]} />
+            <ShortCut content={t("hotkeyBrushUp")} keys={["]"]} />
+            <ShortCut content={t("hotkeyOriginal")} keys={[t("holdTab")]} />
 
-            <ShortCut content="Undo" keys={[CmdOrCtrl(), "Z"]} />
-            <ShortCut content="Redo" keys={[CmdOrCtrl(), "Shift", "Z"]} />
-            <ShortCut content="Copy Result" keys={[CmdOrCtrl(), "C"]} />
-            <ShortCut content="Paste Image" keys={[CmdOrCtrl(), "V"]} />
-            <ShortCut
-              content="Trigger Manually Inpainting"
-              keys={["Shift", "R"]}
-            />
-            <ShortCut content="Toggle Hotkeys Dialog" keys={["H"]} />
-            <ShortCut content="Toggle Settings Dialog" keys={["S"]} />
-            <ShortCut content="Toggle File Manager" keys={["F"]} />
+            <ShortCut content={t("hotkeyUndo")} keys={[CmdOrCtrl(), "Z"]} />
+            <ShortCut content={t("hotkeyRedo")} keys={[CmdOrCtrl(), "Shift", "Z"]} />
+            <ShortCut content={t("hotkeyCopy")} keys={[CmdOrCtrl(), "C"]} />
+            <ShortCut content={t("hotkeyPaste")} keys={[CmdOrCtrl(), "V"]} />
+            <ShortCut content={t("hotkeyManual")} keys={["Shift", "R"]} />
+            <ShortCut content={t("hotkeyHotkeys")} keys={["H"]} />
+            <ShortCut content={t("hotkeySettings")} keys={["S"]} />
+            <ShortCut content={t("hotkeyFileManager")} keys={["F"]} />
           </div>
         </DialogHeader>
       </DialogContent>

@@ -36,6 +36,7 @@ import { useStore } from "@/lib/states"
 import { Filename, SortBy, SortOrder } from "@/lib/types"
 import { FolderClosed } from "lucide-react"
 import useHotKey from "@/hooks/useHotkey"
+import { useI18n } from "@/i18n"
 
 interface Photo {
   src: string
@@ -44,9 +45,9 @@ interface Photo {
   name: string
 }
 
-const SORT_BY_NAME = "Name"
-const SORT_BY_CREATED_TIME = "Created time"
-const SORT_BY_MODIFIED_TIME = "Modified time"
+const SORT_BY_NAME = "name"
+const SORT_BY_CREATED_TIME = "ctime"
+const SORT_BY_MODIFIED_TIME = "mtime"
 
 const IMAGE_TAB = "input"
 const OUTPUT_TAB = "output"
@@ -73,6 +74,7 @@ export default function FileManager(props: Props) {
   ])
 
   const { toast } = useToast()
+  const { t } = useI18n()
   const [scrollTop, setScrollTop] = useState(0)
   const [closeScrollTop, setCloseScrollTop] = useState(0)
 
@@ -141,7 +143,7 @@ export default function FileManager(props: Props) {
       } catch (e: any) {
         toast({
           variant: "destructive",
-          title: "Uh oh! Something went wrong.",
+          title: t("somethingWrong"),
           description: e.message ? e.message : e.toString(),
         })
       }
@@ -184,7 +186,7 @@ export default function FileManager(props: Props) {
       } catch (e: any) {
         toast({
           variant: "destructive",
-          title: "Uh oh! Something went wrong.",
+          title: t("somethingWrong"),
           description: e.message ? e.message : e.toString(),
         })
       }
@@ -205,10 +207,10 @@ export default function FileManager(props: Props) {
   const renderTitle = () => {
     return (
       <div className="flex justify-start items-center gap-[12px]">
-        <div>{`Images (${photos.length})`}</div>
+        <div>{t("imagesCount", { count: photos.length })}</div>
         <div className="flex">
           <IconButton
-            tooltip="Rows layout"
+            tooltip={t("rowsLayout")}
             onClick={() => {
               updateFileManagerState({ layout: "rows" })
             }}
@@ -218,7 +220,7 @@ export default function FileManager(props: Props) {
             />
           </IconButton>
           <IconButton
-            tooltip="Grid layout"
+            tooltip={t("gridLayout")}
             onClick={() => {
               updateFileManagerState({ layout: "masonry" })
             }}
@@ -237,7 +239,7 @@ export default function FileManager(props: Props) {
   return (
     <Dialog open={open} onOpenChange={toggleOpen}>
       <DialogTrigger asChild>
-        <IconButton tooltip="File Manager">
+        <IconButton tooltip={t("fileManager")}>
           <FolderClosed />
         </IconButton>
       </DialogTrigger>
@@ -257,15 +259,15 @@ export default function FileManager(props: Props) {
                 const target = evt.target as HTMLInputElement
                 updateFileManagerState({ searchText: target.value })
               }}
-              placeholder="Search by file name"
+              placeholder={t("searchFiles")}
             />
           </div>
 
           <Tabs defaultValue={tab} onValueChange={(val) => setTab(val)}>
             <TabsList aria-label="Manage your account">
-              <TabsTrigger value={IMAGE_TAB}>Image Directory</TabsTrigger>
-              <TabsTrigger value={OUTPUT_TAB}>Output Directory</TabsTrigger>
-              <TabsTrigger value={MASK_TAB}>Mask Directory</TabsTrigger>
+              <TabsTrigger value={IMAGE_TAB}>{t("imageDirectory")}</TabsTrigger>
+              <TabsTrigger value={OUTPUT_TAB}>{t("outputDirectory")}</TabsTrigger>
+              <TabsTrigger value={MASK_TAB}>{t("maskDirectory")}</TabsTrigger>
             </TabsList>
           </Tabs>
 
@@ -294,9 +296,15 @@ export default function FileManager(props: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   {Object.values(SortByMap).map((val) => {
+                    const label =
+                      val === SORT_BY_NAME
+                        ? t("sortName")
+                        : val === SORT_BY_CREATED_TIME
+                          ? t("sortCreated")
+                          : t("sortModified")
                     return (
                       <SelectItem value={val} key={val}>
-                        {val}
+                        {label}
                       </SelectItem>
                     )
                   })}
@@ -305,7 +313,7 @@ export default function FileManager(props: Props) {
 
               {fileManagerState.sortOrder === SortOrder.DESCENDING ? (
                 <IconButton
-                  tooltip="Descending Order"
+                  tooltip={t("descending")}
                   onClick={() => {
                     updateFileManagerState({ sortOrder: SortOrder.ASCENDING })
                   }}
@@ -314,7 +322,7 @@ export default function FileManager(props: Props) {
                 </IconButton>
               ) : (
                 <IconButton
-                  tooltip="Ascending Order"
+                  tooltip={t("ascending")}
                   onClick={() => {
                     updateFileManagerState({ sortOrder: SortOrder.DESCENDING })
                   }}

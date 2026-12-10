@@ -14,6 +14,7 @@ import SettingsDialog from "./Settings"
 import { cn, fileToImage } from "@/lib/utils"
 import Coffee from "./Coffee"
 import { useToast } from "./ui/use-toast"
+import { useI18n } from "@/i18n"
 
 const Header = () => {
   const [
@@ -51,6 +52,7 @@ const Header = () => {
   ])
 
   const { toast } = useToast()
+  const { t, brandName, toggleLang, lang } = useI18n()
   const [maskImage, maskImageLoaded] = useImage(customMask)
   const [openMaskPopover, setOpenMaskPopover] = useState(false)
 
@@ -87,6 +89,12 @@ const Header = () => {
   return (
     <header className="h-[60px] px-6 py-4 absolute top-[0] flex justify-between items-center w-full z-20 border-b backdrop-filter backdrop-blur-md bg-background/70">
       <div className="flex items-center gap-1">
+        <div className="mr-2 flex items-center gap-2 pr-3 border-r border-border">
+          <img src="/favicon.svg" alt="" className="h-7 w-7" />
+          <span className="text-sm font-semibold tracking-wide whitespace-nowrap">
+            {brandName}
+          </span>
+        </div>
         {serverConfig.enableFileManager ? (
           <FileManager photoWidth={512} onPhotoClick={handleOnPhotoClick} />
         ) : (
@@ -95,7 +103,7 @@ const Header = () => {
 
         <ImageUploadButton
           disabled={isInpainting}
-          tooltip="Upload image"
+          tooltip={t("uploadImage")}
           onFileUpload={(file) => {
             setFile(file)
           }}
@@ -111,7 +119,7 @@ const Header = () => {
         >
           <ImageUploadButton
             disabled={isInpainting}
-            tooltip="Upload custom mask"
+            tooltip={t("uploadMask")}
             onFileUpload={async (file) => {
               let newCustomMask: HTMLImageElement | null = null
               try {
@@ -129,7 +137,10 @@ const Header = () => {
               ) {
                 toast({
                   variant: "destructive",
-                  description: `The size of the mask must same as image: ${imageWidth}x${imageHeight}`,
+                  description: t("maskSizeMismatch", {
+                    w: imageWidth,
+                    h: imageHeight,
+                  }),
                 })
                 return
               }
@@ -158,13 +169,13 @@ const Header = () => {
                   }
                 }}
               >
-                <IconButton tooltip="Run custom mask">
+                <IconButton tooltip={t("runCustomMask")}>
                   <PlayIcon />
                 </IconButton>
               </PopoverTrigger>
               <PopoverContent>
                 {maskImageLoaded ? (
-                  <img src={maskImage.src} alt="Custom mask" />
+                  <img src={maskImage.src} alt={t("customMask")} />
                 ) : (
                   <></>
                 )}
@@ -178,7 +189,7 @@ const Header = () => {
         {file && !model.need_prompt ? (
           <IconButton
             disabled={isInpainting}
-            tooltip="Rerun previous mask"
+            tooltip={t("rerunMask")}
             onClick={handleRerunLastMask}
             onMouseEnter={onRerunMouseEnter}
             onMouseLeave={onRerunMouseLeave}
@@ -193,6 +204,11 @@ const Header = () => {
       {model.need_prompt ? <PromptInput /> : <></>}
 
       <div className="flex gap-1">
+        <IconButton tooltip={t("langToggle")} onClick={toggleLang}>
+          <span className="text-xs font-semibold">
+            {lang === "zh-CN" ? "EN" : "中"}
+          </span>
+        </IconButton>
         <Coffee />
         <Shortcuts />
         {serverConfig.disableModelSwitch ? <></> : <SettingsDialog />}

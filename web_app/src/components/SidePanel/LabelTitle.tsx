@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils"
+import { useI18n } from "@/i18n"
 import { Button } from "../ui/button"
 import { Label } from "../ui/label"
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip"
@@ -22,11 +23,18 @@ const LabelTitle = ({
   disabled?: boolean
   className?: string
 }) => {
+  const { t } = useI18n()
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Label
-          htmlFor={htmlFor ? htmlFor : text.toLowerCase().replace(" ", "-")}
+          htmlFor={
+            htmlFor
+              ? htmlFor
+              : /^[\x00-\x7F]+$/.test(text)
+                ? text.toLowerCase().replace(/ /g, "-")
+                : undefined
+          }
           className={cn("font-medium min-w-[65px]", className)}
           disabled={disabled}
         >
@@ -39,7 +47,7 @@ const LabelTitle = ({
           {url ? (
             <Button variant="link" className="justify-end">
               <a href={url} target="_blank">
-                More info
+                {t("moreInfo")}
               </a>
             </Button>
           ) : (

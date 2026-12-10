@@ -17,6 +17,7 @@ from iopaint.const import (
     ANYTEXT_NAME,
 )
 from iopaint.model.original_sd_configs import get_config_files
+from iopaint.progress import report
 
 
 def cli_download_model(model: str):
@@ -25,20 +26,26 @@ def cli_download_model(model: str):
 
     if model in models and models[model].is_erase_model:
         logger.info(f"Downloading {model}...")
+        report(f"正在下载模型 {model}", 0)
         models[model].download()
         logger.info("Done.")
+        report(f"模型 {model} 下载完成", 100)
     elif model == ANYTEXT_NAME:
         logger.info(f"Downloading {model}...")
+        report(f"正在下载模型 {model}", 0)
         models[model].download()
         logger.info("Done.")
+        report(f"模型 {model} 下载完成", 100)
     else:
         logger.info(f"Downloading model from Huggingface: {model}")
+        report(f"正在从 Hugging Face 下载 {model}", 0)
         from diffusers import DiffusionPipeline
 
         downloaded_path = handle_from_pretrained_exceptions(
             DiffusionPipeline.download, pretrained_model_name=model, variant="fp16"
         )
         logger.info(f"Done. Downloaded to {downloaded_path}")
+        report(f"模型 {model} 下载完成", 100)
 
 
 def folder_name_to_show_name(name: str) -> str:

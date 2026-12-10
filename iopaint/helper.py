@@ -11,6 +11,7 @@ from PIL import Image, ImageOps, PngImagePlugin
 import numpy as np
 import torch
 from iopaint.const import MPS_UNSUPPORT_MODELS
+from iopaint.progress import report
 from loguru import logger
 from torch.hub import download_url_to_file, get_dir
 import hashlib
@@ -48,9 +49,12 @@ def download_model(url, model_md5: str = None):
     else:
         cached_file = get_cache_path_by_url(url)
     if not os.path.exists(cached_file):
+        filename = os.path.basename(cached_file)
         sys.stderr.write('Downloading: "{}" to {}\n'.format(url, cached_file))
+        report(f"正在下载 {filename}", 0)
         hash_prefix = None
         download_url_to_file(url, cached_file, hash_prefix, progress=True)
+        report(f"{filename} 下载完成", 100)
         if model_md5:
             _md5 = md5sum(cached_file)
             if model_md5 == _md5:

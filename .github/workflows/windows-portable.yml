@@ -1,0 +1,140 @@
+name: Windows portable
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: CPU is the smaller default. CUDA targets an NVIDIA GPU such as RTX 4060 Ti.
+        required: true
+        default: cpu
+        type: choice
+        options:
+          - cpu
+          - cuda
+  pull_request:
+  push:
+    branches:
+      - main
+      - cursor/zhitu-mofang-rebrand-9be4
+
+jobs:
+  portable:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      VARIANT: ${{ github.event.inputs.variant || 'cpu' }}
+      PYTHON_EMBED_URL: https://www.python.org/ftp/python/3.10.11/python-3.10.11-embed-amd64.zip
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: web_app/package-lock.json
+
+      - name: Build frontend
+        shell: pwsh
+        run: |
+          Set-Location web_app
+          npm ci
+          npm run build
+          if (Test-Path ..\iopaint\web_app) { Remove-Item -Recurse -Force ..\iopaint\web_app }
+          Copy-Item -Recurse dist ..\iopaint\web_app
+
+      - name: Setup builder Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install embeddable runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path runtime | Out-Null
+          Invoke-WebRequest -Uri $env:PYTHON_EMBED_URL -OutFile embed.zip
+          Expand-Archive embed.zip -DestinationPath runtime -Force
+          Remove-Item embed.zip
+          $pth = Get-ChildItem runtime -Filter "python*._pth" | Select-Object -First 1
+          @"
+          python310.zip
+          .
+
+          Lib\site-packages
+          import site
+          "@ | Set-Content -Path $pth.FullName -Encoding ascii
+          Invoke-WebRequest -Uri https://bootstrap.pypa.io/get-pip.py -OutFile get-pip.py
+          .\runtime\python.exe get-pip.py
+          Remove-Item get-pip.py
+
+      - name: Install Python dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:VARIANT -eq "cuda") {
+            $index = "https://download.pytorch.org/whl/cu121"
+          } else {
+            $index = "https://download.pytorch.org/whl/cpu"
+          }
+          .\runtime\python.exe -m pip install --upgrade pip
+          .\runtime\python.exe -m pip install torch torchvision --index-url $index
+          .\runtime\python.exe -m pip install -r requirements.txt
+          .\runtime\python.exe -m pip install pywebview pillow
+          .\runtime\python.exe -c "import torch; print(torch.__version__)"
+          .\runtime\python.exe -m pip cache purge
+
+      - name: Build launcher
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          python -m pip install pyinstaller pywebview pillow
+          python -m PyInstaller --noconfirm --clean --onefile --windowed `
+            --name "ZhituMofang" `
+            --icon "assets\brand\icon.ico" `
+            --hidden-import webview `
+            --collect-all webview `
+            --distpath packaging\dist `
+            --workpath packaging\build `
+            --specpath packaging `
+            packaging\launcher_win.py
+          if (-not (Test-Path "packaging\dist\ZhituMofang.exe")) {
+            throw "Launcher exe was not produced"
+          }
+
+      - name: Assemble portable folder
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $name = "智图魔方-win64-$env:VARIANT"
+          if (Test-Path $name) { Remove-Item -Recurse -Force $name }
+          New-Item -ItemType Directory -Force -Path $name | Out-Null
+          Copy-Item -Recurse iopaint "$name\iopaint"
+          Copy-Item -Recurse assets "$name\assets"
+          Copy-Item -Recurse docs "$name\docs"
+          Copy-Item main.py, LICENSE, NOTICE, README.md, requirements.txt "$name\"
+          if (Test-Path THIRD_PARTY_NOTICES.md) { Copy-Item THIRD_PARTY_NOTICES.md "$name\" }
+          Copy-Item "packaging\dist\ZhituMofang.exe" "$name\智图魔方.exe"
+          Copy-Item "packaging\dist\ZhituMofang.exe" "$name\ZhituMofang.exe"
+          Copy-Item packaging\create_shortcut.ps1, "packaging\创建桌面快捷方式.bat" "$name\"
+          Copy-Item -Recurse runtime "$name\runtime"
+          Set-Content -Path "$name\variant.txt" -Value $env:VARIANT -Encoding ascii
+          @"
+          {
+            "model": "lama",
+            "device": "$(if ($env:VARIANT -eq 'cuda') { 'cuda' } else { 'cpu' })",
+            "port": 17356
+          }
+          "@ | Set-Content -Path "$name\zhitu.config.json" -Encoding utf8
+          Get-ChildItem $name -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+          tar -a -c -f "$name.zip" -C $name .
+          Get-Item "$name.zip" | Select-Object FullName, Length
+
+      - name: Upload portable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhitu-mofang-win64-${{ env.VARIANT }}
+          path: 智图魔方-win64-${{ env.VARIANT }}.zip
+          if-no-files-found: error
+          retention-days: 14

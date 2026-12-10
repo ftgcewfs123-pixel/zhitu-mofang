@@ -25,6 +25,7 @@ import {
 import { RowContainer, LabelTitle } from "./LabelTitle"
 import { Upload } from "lucide-react"
 import { useClickAway } from "react-use"
+import { useI18n } from "@/i18n"
 
 const ExtenderButton = ({
   text,
@@ -47,6 +48,7 @@ const ExtenderButton = ({
 }
 
 const DiffusionOptions = () => {
+  const { t } = useI18n()
   const [
     samplers,
     settings,
@@ -100,8 +102,9 @@ const DiffusionOptions = () => {
     return (
       <RowContainer>
         <LabelTitle
-          text="Cropper"
-          toolTip="Inpainting on part of image, improve inference speed and reduce memory usage."
+          htmlFor="cropper"
+          text={t("cropper")}
+          toolTip={t("cropperTip")}
         />
         <Switch
           id="cropper"
@@ -122,15 +125,15 @@ const DiffusionOptions = () => {
       return null
     }
 
-    let toolTip =
-      "BrushNet is a plug-and-play image inpainting model works on any SD1.5 base models."
+    const toolTip = t("brushnetTip")
 
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4">
           <RowContainer>
             <LabelTitle
-              text="BrushNet"
+              htmlFor="brushnet"
+              text={t("brushnet")}
               url="https://github.com/TencentARC/BrushNet"
               toolTip={toolTip}
             />
@@ -176,7 +179,7 @@ const DiffusionOptions = () => {
               disabled={!settings.enableBrushNet}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select brushnet model" />
+                <SelectValue placeholder={t("selectBrushnet")} />
               </SelectTrigger>
               <SelectContent align="end">
                 <SelectGroup>
@@ -200,15 +203,15 @@ const DiffusionOptions = () => {
       return null
     }
 
-    let toolTip =
-      "Using an additional conditioning image to control how an image is generated"
+    const toolTip = t("controlnetTip")
 
     return (
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-4">
           <RowContainer>
             <LabelTitle
-              text="ControlNet"
+              htmlFor="controlnet"
+              text={t("controlnet")}
               url="https://huggingface.co/docs/diffusers/main/en/using-diffusers/inpaint#controlnet"
               toolTip={toolTip}
             />
@@ -258,7 +261,7 @@ const DiffusionOptions = () => {
               disabled={!settings.enableControlnet}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select control method" />
+                <SelectValue placeholder={t("selectControl")} />
               </SelectTrigger>
               <SelectContent align="end">
                 <SelectGroup>
@@ -282,14 +285,14 @@ const DiffusionOptions = () => {
       return null
     }
 
-    let toolTip =
-      "Enable quality image generation in typically 2-8 steps. Suggest disabling guidance_scale by setting it to 0. You can also try values between 1.0 and 2.0. When LCM Lora is enabled, LCMSampler will be used automatically."
+    const toolTip = t("lcmLoraTip")
 
     return (
       <>
         <RowContainer>
           <LabelTitle
-            text="LCM LoRA"
+            htmlFor="lcm-lora"
+            text={t("lcmLora")}
             url="https://huggingface.co/docs/diffusers/main/en/using-diffusers/inference_with_lcm_lora"
             toolTip={toolTip}
           />
@@ -314,9 +317,10 @@ const DiffusionOptions = () => {
     return (
       <div className="flex flex-col gap-4">
         <LabelTitle
-          text="Negative prompt"
+          htmlFor="negative-prompt"
+          text={t("negativePrompt")}
           url="https://huggingface.co/docs/diffusers/main/en/using-diffusers/inpaint#negative-prompt"
-          toolTip="Negative prompt guides the model away from generating certain things in an image"
+          toolTip={t("negativePromptTip")}
         />
         <div className="pl-2 pr-4">
           <Textarea
@@ -348,11 +352,11 @@ const DiffusionOptions = () => {
       <div>
         <RowContainer>
           <LabelTitle
-            text="Example Image"
-            toolTip="An example image to guide image generation."
+            text={t("exampleImage")}
+            toolTip={t("exampleImageTip")}
           />
           <ImageUploadButton
-            tooltip="Upload example image"
+            tooltip={t("uploadExample")}
             onFileUpload={(file) => {
               updateAppState({ paintByExampleFile: file })
             }}
@@ -364,7 +368,7 @@ const DiffusionOptions = () => {
           <div className="flex justify-center items-center">
             <img
               src={exampleImage.src}
-              alt="example"
+              alt={t("exampleAlt")}
               className="max-w-[200px] max-h-[200px] m-3"
             />
           </div>
@@ -379,7 +383,7 @@ const DiffusionOptions = () => {
             runInpainting()
           }}
         >
-          Paint
+          {t("paint")}
         </Button>
       </div>
     )
@@ -392,8 +396,9 @@ const DiffusionOptions = () => {
     return (
       <div className="flex flex-col gap-1">
         <LabelTitle
-          text="Image guidance scale"
-          toolTip="Push the generated image towards the inital image. Higher image guidance scale encourages generated images that are closely linked to the source image, usually at the expense of lower image quality."
+          htmlFor="image-guidance-scale"
+          text={t("imageGuidance")}
+          toolTip={t("imageGuidanceTip")}
           url="https://huggingface.co/docs/diffusers/main/en/api/pipelines/pix2pix"
         />
         <RowContainer>
@@ -427,8 +432,7 @@ const DiffusionOptions = () => {
       return null
     }
 
-    let toolTip =
-      "Strength is a measure of how much noise is added to the base image, which influences how similar the output is to the base image. Higher value means more noise and more different from the base image"
+    const toolTip = t("strengthTip")
     // if (disable) {
     //   toolTip = "BrushNet is enabled, Strength is disabled."
     // }
@@ -436,7 +440,8 @@ const DiffusionOptions = () => {
     return (
       <RowContainer>
         <LabelTitle
-          text="Strength"
+          htmlFor="strength"
+          text={t("strength")}
           url="https://huggingface.co/docs/diffusers/main/en/using-diffusers/inpaint#strength"
           toolTip={toolTip}
           // disabled={disable}
@@ -478,8 +483,9 @@ const DiffusionOptions = () => {
         <div className="flex flex-col gap-2">
           <RowContainer>
             <LabelTitle
-              text="Extender"
-              toolTip="Perform outpainting on images to expand it's content."
+              htmlFor="extender"
+              text={t("extender")}
+              toolTip={t("extenderTip")}
             />
             <Switch
               id="extender"
@@ -502,16 +508,16 @@ const DiffusionOptions = () => {
               }}
             >
               <SelectTrigger
-                className="w-[65px] h-7"
+                className="w-[92px] h-7"
                 disabled={!settings.showExtender}
               >
-                <SelectValue placeholder="Select axis" />
+                <SelectValue placeholder={t("selectAxis")} />
               </SelectTrigger>
               <SelectContent align="end">
                 <SelectGroup>
                   {Object.values(ExtenderDirection).map((v) => (
                     <SelectItem key={v} value={v}>
-                      {v}
+                      {t(`axis.${v}` as "axis.x")}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -555,8 +561,8 @@ const DiffusionOptions = () => {
     return (
       <RowContainer>
         <LabelTitle
-          text="Task"
-          toolTip="PowerPaint task. When using extender, image-outpainting task will be auto used. For object-removal and image-outpainting, it is recommended to set the guidance_scale at 10 or above."
+          text={t("task")}
+          toolTip={t("taskTip")}
         />
         <Select
           defaultValue={settings.powerpaintTask}
@@ -566,8 +572,8 @@ const DiffusionOptions = () => {
           }}
           disabled={settings.showExtender}
         >
-          <SelectTrigger className="w-[130px]">
-            <SelectValue placeholder="Select task" />
+          <SelectTrigger className="w-[156px]">
+            <SelectValue placeholder={t("selectTask")} />
           </SelectTrigger>
           <SelectContent align="end">
             <SelectGroup>
@@ -578,7 +584,7 @@ const DiffusionOptions = () => {
                 PowerPaintTask.shape_guided,
               ].map((task) => (
                 <SelectItem key={task} value={task}>
-                  {task}
+                  {t(`task.${task}` as "task.text-guided")}
                 </SelectItem>
               ))}
             </SelectGroup>
@@ -609,8 +615,9 @@ const DiffusionOptions = () => {
       <>
         <RowContainer>
           <LabelTitle
-            text="PowerPaint V2"
-            toolTip="PowerPaint is a plug-and-play image inpainting model works on any SD1.5 base models."
+            htmlFor="powerpaint-v2"
+            text={t("powerpaintV2")}
+            toolTip={t("powerpaintV2Tip")}
           />
           <Switch
             id="powerpaint-v2"
@@ -631,8 +638,8 @@ const DiffusionOptions = () => {
       <RowContainer>
         <LabelTitle
           htmlFor="steps"
-          text="Steps"
-          toolTip="The number of denoising steps. More denoising steps usually lead to a higher quality image at the expense of slower inference."
+          text={t("steps")}
+          toolTip={t("stepsTip")}
         />
 
         <div className="flex gap-4">
@@ -663,9 +670,10 @@ const DiffusionOptions = () => {
     return (
       <RowContainer>
         <LabelTitle
-          text="Guidance"
+          htmlFor="guid"
+          text={t("guidance")}
           url="https://huggingface.co/docs/diffusers/main/en/using-diffusers/inpaint#guidance-scale"
-          toolTip="Guidance scale affects how aligned the text prompt and generated image are. Higher value means the prompt and generated image are closely aligned, so the output is a stricter interpretation of the prompt"
+          toolTip={t("guidanceTip")}
         />
         <div className="flex gap-4">
           <Slider
@@ -700,7 +708,7 @@ const DiffusionOptions = () => {
 
     return (
       <RowContainer>
-        <LabelTitle text="Sampler" />
+        <LabelTitle text={t("sampler")} />
         <Select
           defaultValue={settings.sdSampler}
           value={settings.sdSampler}
@@ -709,7 +717,7 @@ const DiffusionOptions = () => {
           }}
         >
           <SelectTrigger className="w-[175px] text-xs">
-            <SelectValue placeholder="Select sampler" />
+            <SelectValue placeholder={t("selectSampler")} />
           </SelectTrigger>
           <SelectContent align="end">
             <SelectGroup>
@@ -730,8 +738,9 @@ const DiffusionOptions = () => {
       <RowContainer>
         {/* 每次会从服务器返回更新该值 */}
         <LabelTitle
-          text="Seed"
-          toolTip="Using same parameters and a fixed seed can generate same result image."
+          htmlFor="seed"
+          text={t("seed")}
+          toolTip={t("seedTip")}
         />
         {/* <Pin /> */}
         <div className="flex gap-2 justify-center items-center">
@@ -762,8 +771,9 @@ const DiffusionOptions = () => {
       <>
         <RowContainer>
           <LabelTitle
-            text="Mask blur"
-            toolTip="How much to blur the mask before processing, in pixels. Make the generated inpainting boundaries appear more natural."
+            htmlFor="mask-blur"
+            text={t("maskBlur")}
+            toolTip={t("maskBlurTip")}
           />
           <div className="flex gap-4">
             <Slider
@@ -796,8 +806,9 @@ const DiffusionOptions = () => {
       <>
         <RowContainer>
           <LabelTitle
-            text="Match histograms"
-            toolTip="Match the inpainting result histogram to the source image histogram"
+            htmlFor="match-histograms"
+            text={t("matchHistograms")}
+            toolTip={t("matchHistogramsTip")}
             url="https://github.com/Sanster/lama-cleaner/pull/143#issuecomment-1325859307"
           />
           <Switch
@@ -820,8 +831,8 @@ const DiffusionOptions = () => {
           <RowContainer>
             <LabelTitle
               htmlFor="adjustMaskKernelSize"
-              text="Mask OP"
-              toolTip="Expand or shrink mask. Using the slider to adjust the kernel size for dilation or erosion."
+              text={t("maskOp")}
+              toolTip={t("maskOpTip")}
             />
             <div className="flex gap-4">
               <Slider
@@ -856,7 +867,7 @@ const DiffusionOptions = () => {
             >
               <div className="flex items-center gap-1 select-none">
                 {/* <Plus size={16} /> */}
-                Expand
+                {t("expand")}
               </div>
             </Button>
 
@@ -868,7 +879,7 @@ const DiffusionOptions = () => {
             >
               <div className="flex items-center gap-1 select-none">
                 {/* <Minus size={16} /> */}
-                Shrink
+                {t("shrink")}
               </div>
             </Button>
 
@@ -878,7 +889,7 @@ const DiffusionOptions = () => {
               onClick={() => adjustMask("reverse")}
               disabled={isProcessing}
             >
-              <div className="flex items-center gap-1 select-none">Reverse</div>
+              <div className="flex items-center gap-1 select-none">{t("reverse")}</div>
             </Button>
 
             <Button
@@ -887,7 +898,7 @@ const DiffusionOptions = () => {
               onClick={clearMask}
               disabled={isProcessing}
             >
-              <div className="flex items-center gap-1 select-none">Clear</div>
+              <div className="flex items-center gap-1 select-none">{t("clear")}</div>
             </Button>
           </RowContainer>
         </div>

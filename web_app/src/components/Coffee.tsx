@@ -3,20 +3,21 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog"
 import { IconButton } from "./ui/button"
 import { DialogDescription } from "@radix-ui/react-dialog"
 import Kofi from "@/assets/kofi_button_black.png"
+import { useI18n } from "@/i18n"
 
 export function Coffee() {
+  const { t } = useI18n()
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <IconButton tooltip="Buy me a coffee">
+        <IconButton tooltip={t("coffeeTip")}>
           <CoffeeIcon />
         </IconButton>
       </DialogTrigger>
       <DialogContent>
-        <DialogTitle>Buy me a coffee</DialogTitle>
+        <DialogTitle>{t("coffeeTitle")}</DialogTitle>
         <DialogDescription className="mb-8">
-          Hi, if you found my project is useful, please conside buy me a coffee
-          to support my work. Thanks!
+          {t("coffeeBody")}
         </DialogDescription>
         <div className="w-full flex items-center justify-center">
           <a

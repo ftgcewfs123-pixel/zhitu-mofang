@@ -1,6 +1,7 @@
 import { useStore } from "@/lib/states"
 import { Button } from "./ui/button"
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog"
+import { useI18n } from "@/i18n"
 
 interface InteractiveSegReplaceModal {
   show: boolean
@@ -11,6 +12,7 @@ interface InteractiveSegReplaceModal {
 
 const InteractiveSegReplaceModal = (props: InteractiveSegReplaceModal) => {
   const { show, onClose, onCleanClick, onReplaceClick } = props
+  const { t } = useI18n()
 
   const onOpenChange = (open: boolean) => {
     if (!open) {
@@ -21,7 +23,7 @@ const InteractiveSegReplaceModal = (props: InteractiveSegReplaceModal) => {
   return (
     <Dialog open={show} onOpenChange={onOpenChange}>
       <DialogContent>
-        <DialogTitle>Do you want to remove it or create a new one?</DialogTitle>
+        <DialogTitle>{t("segDialogTitle")}</DialogTitle>
         <div className="flex gap-[12px] w-full justify-end items-center">
           <Button
             onClick={() => {
@@ -29,9 +31,9 @@ const InteractiveSegReplaceModal = (props: InteractiveSegReplaceModal) => {
               onCleanClick()
             }}
           >
-            Remove
+            {t("remove")}
           </Button>
-          <Button onClick={onReplaceClick}>Create new</Button>
+          <Button onClick={onReplaceClick}>{t("createNew")}</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -48,6 +50,7 @@ const InteractiveSegConfirmActions = () => {
     state.resetInteractiveSegState,
     state.handleInteractiveSegAccept,
   ])
+  const { t } = useI18n()
 
   if (!interactiveSegState.isInteractiveSeg) {
     return null
@@ -62,7 +65,7 @@ const InteractiveSegConfirmActions = () => {
         size="sm"
         variant="secondary"
       >
-        Cancel
+        {t("cancel")}
       </Button>
       <Button
         size="sm"
@@ -70,7 +73,7 @@ const InteractiveSegConfirmActions = () => {
           handleInteractiveSegAccept()
         }}
       >
-        Accept
+        {t("accept")}
       </Button>
     </div>
   )

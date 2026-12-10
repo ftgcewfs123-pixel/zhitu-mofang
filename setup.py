@@ -31,15 +31,20 @@ setuptools.setup(
     version="1.6.0",
     author="PanicByte",
     author_email="cwq1913@gmail.com",
-    description="Image inpainting, outpainting tool powered by SOTA AI Model",
+    description="智图魔方：基于 IOPaint 的本地 AI 图像修复与重绘",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/Sanster/IOPaint",
+    url="https://github.com/ftgcewfs123-pixel/zhitu-mofang",
     packages=setuptools.find_packages("."),
-    package_data={"iopaint": package_files},
+    package_data={"iopaint": package_files + ["brand.json"]},
     install_requires=load_requirements(),
     python_requires=">=3.7",
-    entry_points={"console_scripts": ["iopaint=iopaint:entry_point"]},
+    entry_points={
+        "console_scripts": [
+            "iopaint=iopaint:entry_point",
+            "zhitu-mofang=iopaint.desktop:main",
+        ]
+    },
     classifiers=[
         "License :: OSI Approved :: Apache Software License",
         "Operating System :: OS Independent",

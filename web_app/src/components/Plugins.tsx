@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { useStore } from "@/lib/states"
 import { PluginInfo } from "@/lib/types"
+import { useI18n, type MessageKey } from "@/i18n"
 
 export enum PluginName {
   RemoveBG = "RemoveBG",
@@ -28,31 +29,13 @@ export enum PluginName {
 }
 
 // TODO: get plugin config from server and using form-render??
-const pluginMap = {
-  [PluginName.RemoveBG]: {
-    IconClass: Slice,
-    showName: "RemoveBG",
-  },
-  [PluginName.AnimeSeg]: {
-    IconClass: Slice,
-    showName: "Anime Segmentation",
-  },
-  [PluginName.RealESRGAN]: {
-    IconClass: Fullscreen,
-    showName: "RealESRGAN",
-  },
-  [PluginName.GFPGAN]: {
-    IconClass: Smile,
-    showName: "GFPGAN",
-  },
-  [PluginName.RestoreFormer]: {
-    IconClass: Smile,
-    showName: "RestoreFormer",
-  },
-  [PluginName.InteractiveSeg]: {
-    IconClass: MousePointerClick,
-    showName: "Interactive Segmentation",
-  },
+const pluginMap: Record<string, { IconClass: typeof Slice; label: MessageKey }> = {
+  [PluginName.RemoveBG]: { IconClass: Slice, label: "pluginRemoveBG" },
+  [PluginName.AnimeSeg]: { IconClass: Slice, label: "pluginAnime" },
+  [PluginName.RealESRGAN]: { IconClass: Fullscreen, label: "pluginRealESRGAN" },
+  [PluginName.GFPGAN]: { IconClass: Smile, label: "pluginGFPGAN" },
+  [PluginName.RestoreFormer]: { IconClass: Smile, label: "pluginRestoreFormer" },
+  [PluginName.InteractiveSeg]: { IconClass: MousePointerClick, label: "pluginInteractive" },
 }
 
 const Plugins = () => {
@@ -69,6 +52,7 @@ const Plugins = () => {
     state.updateInteractiveSegState,
     state.runRenderablePlugin,
   ])
+  const { t } = useI18n()
   const disabled = !file
 
   if (plugins.length === 0) {
@@ -89,7 +73,7 @@ const Plugins = () => {
         <DropdownMenuSubTrigger disabled={disabled}>
           <div className="flex gap-2 items-center">
             <Fullscreen />
-            RealESRGAN
+            {t("pluginRealESRGAN")}
           </div>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
@@ -98,14 +82,14 @@ const Plugins = () => {
               runRenderablePlugin(false, PluginName.RealESRGAN, { upscale: 2 })
             }
           >
-            upscale 2x
+            {t("upscale2")}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
               runRenderablePlugin(false, PluginName.RealESRGAN, { upscale: 4 })
             }
           >
-            upscale 4x
+            {t("upscale4")}
           </DropdownMenuItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
@@ -113,21 +97,21 @@ const Plugins = () => {
   }
 
   const renderGenImageAndMaskPlugin = (plugin: PluginInfo) => {
-    const { IconClass, showName } = pluginMap[plugin.name as PluginName]
+    const { IconClass, label } = pluginMap[plugin.name as PluginName]
     return (
       <DropdownMenuSub key={plugin.name}>
         <DropdownMenuSubTrigger disabled={disabled}>
           <div className="flex gap-2 items-center">
             <IconClass className="p-1" />
-            {showName}
+            {t(label)}
           </div>
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent>
           <DropdownMenuItem onClick={() => onPluginClick(false, plugin.name)}>
-            Remove Background
+            {t("removeBackground")}
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onPluginClick(true, plugin.name)}>
-            Generate Mask
+            {t("generateMask")}
           </DropdownMenuItem>
         </DropdownMenuSubContent>
       </DropdownMenuSub>
@@ -136,7 +120,7 @@ const Plugins = () => {
 
   const renderPlugins = () => {
     return plugins.map((plugin: PluginInfo) => {
-      const { IconClass, showName } = pluginMap[plugin.name as PluginName]
+      const { IconClass, label } = pluginMap[plugin.name as PluginName]
       if (plugin.name === PluginName.RealESRGAN) {
         return renderRealESRGANPlugin()
       }
@@ -154,7 +138,7 @@ const Plugins = () => {
         >
           <div className="flex gap-2 items-center">
             <IconClass className="p-1" />
-            {showName}
+            {t(label)}
           </div>
         </DropdownMenuItem>
       )

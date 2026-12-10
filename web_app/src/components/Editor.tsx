@@ -1,6 +1,7 @@
 import { SyntheticEvent, useCallback, useEffect, useRef, useState } from "react"
 import { CursorArrowRaysIcon } from "@heroicons/react/24/outline"
 import { useToast } from "@/components/ui/use-toast"
+import { useI18n } from "@/i18n"
 import {
   ReactZoomPanPinchContentRef,
   TransformComponent,
@@ -46,6 +47,7 @@ interface EditorProps {
 export default function Editor(props: EditorProps) {
   const { file } = props
   const { toast } = useToast()
+  const { t } = useI18n()
 
   const [
     disableShortCuts,
@@ -541,7 +543,7 @@ export default function Editor(props: EditorProps) {
       } catch (e: any) {
         toast({
           variant: "destructive",
-          title: "Uh oh! Something went wrong.",
+          title: t("somethingWrong"),
           description: e.message ? e.message : e.toString(),
         })
       }
@@ -632,7 +634,7 @@ export default function Editor(props: EditorProps) {
         if (context?.canvas) {
           await copyCanvasImage(context?.canvas)
           toast({
-            title: "Copy inpainting result to clipboard",
+            title: t("copiedToClipboard"),
           })
         }
       }
@@ -940,28 +942,28 @@ export default function Editor(props: EditorProps) {
         />
         <div className="flex gap-2">
           <IconButton
-            tooltip="Reset zoom & pan"
+            tooltip={t("resetZoom")}
             disabled={scale === minScale && panned === false}
             onClick={resetZoom}
           >
             <Expand />
           </IconButton>
           <IconButton
-            tooltip="Undo"
+            tooltip={t("undo")}
             onClick={handleUndo}
             disabled={undoDisabled}
           >
             <Undo />
           </IconButton>
           <IconButton
-            tooltip="Redo"
+            tooltip={t("redo")}
             onClick={handleRedo}
             disabled={redoDisabled}
           >
             <Redo />
           </IconButton>
           <IconButton
-            tooltip="Show original image"
+            tooltip={t("showOriginal")}
             onPointerDown={(ev) => {
               ev.preventDefault()
               setShowOriginal(() => {
@@ -986,7 +988,7 @@ export default function Editor(props: EditorProps) {
             <Eye />
           </IconButton>
           <IconButton
-            tooltip="Save Image"
+            tooltip={t("saveImage")}
             disabled={!renders.length}
             onClick={download}
           >
@@ -996,7 +998,7 @@ export default function Editor(props: EditorProps) {
           {settings.enableManualInpainting &&
           settings.model.model_type === "inpaint" ? (
             <IconButton
-              tooltip="Run Inpainting"
+              tooltip={t("runInpainting")}
               disabled={
                 isProcessing || (!hadDrawSomething() && extraMasks.length === 0)
               }

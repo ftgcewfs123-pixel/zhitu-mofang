@@ -39,6 +39,7 @@ import {
   MODEL_TYPE_OTHER,
 } from "@/lib/const"
 import useHotKey from "@/hooks/useHotkey"
+import { useI18n } from "@/i18n"
 import {
   Select,
   SelectContent,
@@ -87,6 +88,7 @@ export function SettingsDialog() {
     state.setServerConfig,
   ])
   const { toast } = useToast()
+  const { t } = useI18n()
   const [model, setModel] = useState<ModelInfo>(settings.model)
   const [modelSwitchingTexts, setModelSwitchingTexts] = useState<string[]>([])
   const openModelSwitching = modelSwitchingTexts.length > 0
@@ -163,22 +165,34 @@ export function SettingsDialog() {
       const newModelSwitchingTexts: string[] = []
       if (shouldSwitchModel) {
         newModelSwitchingTexts.push(
-          `Switching model from ${settings.model.name} to ${model.name}`
+          t("switchingModel", { from: settings.model.name, to: model.name })
         )
       }
       if (shouldSwitchRemoveBGModel) {
         newModelSwitchingTexts.push(
-          `Switching RemoveBG model from ${serverConfig?.removeBGModel} to ${values.removeBGModel}`
+          t("switchingPlugin", {
+            plugin: t("removeBg"),
+            from: serverConfig?.removeBGModel || "",
+            to: values.removeBGModel,
+          })
         )
       }
       if (shouldSwitchRealesrganModel) {
         newModelSwitchingTexts.push(
-          `Switching RealESRGAN model from ${serverConfig?.realesrganModel} to ${values.realesrganModel}`
+          t("switchingPlugin", {
+            plugin: "RealESRGAN",
+            from: serverConfig?.realesrganModel || "",
+            to: values.realesrganModel,
+          })
         )
       }
       if (shouldSwitchInteractiveModel) {
         newModelSwitchingTexts.push(
-          `Switching ${PluginName.InteractiveSeg} model from ${serverConfig?.interactiveSegModel} to ${values.interactiveSegModel}`
+          t("switchingPlugin", {
+            plugin: t("interactiveSeg"),
+            from: serverConfig?.interactiveSegModel || "",
+            to: values.interactiveSegModel,
+          })
         )
       }
       setModelSwitchingTexts(newModelSwitchingTexts)
@@ -189,13 +203,13 @@ export function SettingsDialog() {
         try {
           const newModel = await switchModel(model.name)
           toast({
-            title: `Switch to ${newModel.name} success`,
+            title: t("switchModelOk", { name: newModel.name }),
           })
           setAppModel(model)
         } catch (error: any) {
           toast({
             variant: "destructive",
-            title: `Switch to ${model.name} failed: ${error}`,
+            title: t("switchModelFail", { name: model.name, error }),
           })
           setModel(settings.model)
         }
@@ -213,7 +227,7 @@ export function SettingsDialog() {
         } catch (error: any) {
           toast({
             variant: "destructive",
-            title: `Switch RemoveBG model to ${values.removeBGModel} failed: ${error}`,
+            title: t("switchPluginFail", { plugin: t("removeBg"), name: values.removeBGModel, error }),
           })
         }
       }
@@ -230,7 +244,7 @@ export function SettingsDialog() {
         } catch (error: any) {
           toast({
             variant: "destructive",
-            title: `Switch RealESRGAN model to ${values.realesrganModel} failed: ${error}`,
+            title: t("switchPluginFail", { plugin: "RealESRGAN", name: values.realesrganModel, error }),
           })
         }
       }
@@ -247,7 +261,7 @@ export function SettingsDialog() {
         } catch (error: any) {
           toast({
             variant: "destructive",
-            title: `Switch ${PluginName.InteractiveSeg} model to ${values.interactiveSegModel} failed: ${error}`,
+            title: t("switchPluginFail", { plugin: t("interactiveSeg"), name: values.interactiveSegModel, error }),
           })
         }
       }
@@ -299,7 +313,7 @@ export function SettingsDialog() {
 
   function renderModelList(model_types: string[]) {
     if (!modelInfos) {
-      return <div>Please download model first</div>
+      return <div>{t("downloadModelFirst")}</div>
     }
     return modelInfos
       .filter((info) => model_types.includes(info.model_type))
@@ -343,7 +357,7 @@ export function SettingsDialog() {
     return (
       <div className="flex flex-col gap-4 w-[510px]">
         <div className="flex flex-col gap-4 rounded-md">
-          <div className="font-medium">Current Model</div>
+          <div className="font-medium">{t("currentModel")}</div>
           <div>{model.name}</div>
         </div>
 
@@ -351,22 +365,22 @@ export function SettingsDialog() {
 
         <div className="space-y-4  rounded-md">
           <div className="flex gap-1 items-center justify-start">
-            <div className="font-medium">Available models</div>
+            <div className="font-medium">{t("availableModels")}</div>
             {/* <IconButton tooltip="How to download new model">
               <Info size={20} strokeWidth={2} className="opacity-50" />
             </IconButton> */}
           </div>
           <Tabs defaultValue={defaultTab}>
             <TabsList>
-              <TabsTrigger value={MODEL_TYPE_INPAINT}>Inpaint</TabsTrigger>
+              <TabsTrigger value={MODEL_TYPE_INPAINT}>{t("modelInpaint")}</TabsTrigger>
               <TabsTrigger value={MODEL_TYPE_DIFFUSERS_SD}>
-                Stable Diffusion
+                {t("modelSd")}
               </TabsTrigger>
               <TabsTrigger value={MODEL_TYPE_DIFFUSERS_SD_INPAINT}>
-                Stable Diffusion Inpaint
+                {t("modelSdInpaint")}
               </TabsTrigger>
               <TabsTrigger value={MODEL_TYPE_OTHER}>
-                Other Diffusion
+                {t("modelOther")}
               </TabsTrigger>
             </TabsList>
             <ScrollArea className="h-[240px] w-full mt-2 outline-none border rounded-lg">
@@ -404,10 +418,9 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>Enable manual inpainting</FormLabel>
+                <FormLabel>{t("manualInpaint")}</FormLabel>
                 <FormDescription>
-                  For erase model, click a button to trigger inpainting after
-                  draw mask.
+                  {t("manualInpaintDesc")}
                 </FormDescription>
               </div>
               <FormControl>
@@ -428,9 +441,9 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>Enable download mask</FormLabel>
+                <FormLabel>{t("downloadMask")}</FormLabel>
                 <FormDescription>
-                  Also download the mask after save the inpainting result.
+                  {t("downloadMaskDesc")}
                 </FormDescription>
               </div>
               <FormControl>
@@ -451,10 +464,9 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>Enable auto extract prompt</FormLabel>
+                <FormLabel>{t("autoPrompt")}</FormLabel>
                 <FormDescription>
-                  Automatically extract prompt/negativate prompt from the image
-                  meta.
+                  {t("autoPromptDesc")}
                 </FormDescription>
               </div>
               <FormControl>
@@ -501,8 +513,8 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>Remove Background</FormLabel>
-                <FormDescription>Remove background model</FormDescription>
+                <FormLabel>{t("removeBg")}</FormLabel>
+                <FormDescription>{t("removeBgDesc")}</FormDescription>
               </div>
               <Select
                 onValueChange={field.onChange}
@@ -511,7 +523,7 @@ export function SettingsDialog() {
               >
                 <FormControl>
                   <SelectTrigger className="w-auto">
-                    <SelectValue placeholder="Select removebg model" />
+                    <SelectValue placeholder={t("selectRemoveBg")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent align="end">
@@ -536,8 +548,8 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>RealESRGAN</FormLabel>
-                <FormDescription>RealESRGAN Model</FormDescription>
+                <FormLabel>{t("realesrgan")}</FormLabel>
+                <FormDescription>{t("realesrganDesc")}</FormDescription>
               </div>
               <Select
                 onValueChange={field.onChange}
@@ -546,7 +558,7 @@ export function SettingsDialog() {
               >
                 <FormControl>
                   <SelectTrigger className="w-auto">
-                    <SelectValue placeholder="Select RealESRGAN model" />
+                    <SelectValue placeholder={t("selectRealesrgan")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent align="end">
@@ -571,9 +583,9 @@ export function SettingsDialog() {
           render={({ field }) => (
             <FormItem className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <FormLabel>Interactive Segmentation</FormLabel>
+                <FormLabel>{t("interactiveSeg")}</FormLabel>
                 <FormDescription>
-                  Interactive Segmentation Model
+                  {t("interactiveSegDesc")}
                 </FormDescription>
               </div>
               <Select
@@ -583,7 +595,7 @@ export function SettingsDialog() {
               >
                 <FormControl>
                   <SelectTrigger className="w-auto">
-                    <SelectValue placeholder="Select interactive segmentation model" />
+                    <SelectValue placeholder={t("selectInteractiveSeg")} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent align="end">
@@ -689,7 +701,7 @@ export function SettingsDialog() {
                     fill="currentFill"
                   />
                 </svg>
-                <span className="sr-only">Loading...</span>
+                <span className="sr-only">{t("loading")}</span>
               </div>
 
               {modelSwitchingTexts ? (
@@ -708,7 +720,7 @@ export function SettingsDialog() {
       </AlertDialog>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogTrigger asChild>
-          <IconButton tooltip="Settings">
+          <IconButton tooltip={t("settings")}>
             <Settings />
           </IconButton>
         </DialogTrigger>
@@ -718,7 +730,7 @@ export function SettingsDialog() {
           onOpenAutoFocus={(event) => event.preventDefault()}
           // onPointerDownOutside={(event) => event.preventDefault()}
         >
-          <DialogTitle>Settings</DialogTitle>
+          <DialogTitle>{t("settingsTitle")}</DialogTitle>
           <Separator />
 
           <div className="flex flex-row space-x-8 h-full">
@@ -733,7 +745,7 @@ export function SettingsDialog() {
                     "justify-start"
                   )}
                 >
-                  {item}
+                  {item === "Model" ? t("tabModel") : item === "General" ? t("tabGeneral") : t("tabPlugins")}
                 </Button>
               ))}
             </div>
@@ -751,7 +763,7 @@ export function SettingsDialog() {
                   )} */}
 
                   <div className="absolute right-10 bottom-6">
-                    <Button onClick={() => onOpenChange(false)}>Ok</Button>
+                    <Button onClick={() => onOpenChange(false)}>{t("ok")}</Button>
                   </div>
                 </form>
               </div>

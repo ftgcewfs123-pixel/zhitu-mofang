@@ -9,6 +9,7 @@ import {
 import { Settings } from "@/lib/states"
 import { convertToBase64, srcToFile } from "@/lib/utils"
 import axios from "axios"
+import { getLang, translate } from "@/i18n"
 
 export const API_ENDPOINT = import.meta.env.DEV
   ? import.meta.env.VITE_BACKEND + "/api/v1"
@@ -21,7 +22,7 @@ const api = axios.create({
 const throwErrors = async (res: any): Promise<never> => {
   const errMsg = await res.json()
   throw new Error(
-    `${errMsg.errors}\nPlease take a screenshot of the detailed error message in your terminal`
+    translate(getLang(), "apiError", { detail: errMsg.errors })
   )
 }
 

@@ -1,3 +1,4 @@
+# 智图魔方修改：桌面模式标记、保活接口、后台线程启动。接口行为未改。
 import asyncio
 import os
 import threading
@@ -171,6 +172,9 @@ class Api:
         self.add_api_route("/api/v1/samplers", self.api_samplers, methods=["GET"])
         self.add_api_route("/api/v1/adjust_mask", self.api_adjust_mask, methods=["POST"])
         self.add_api_route("/api/v1/save_image", self.api_save_image, methods=["POST"])
+        self.add_api_route(
+            "/flaskwebgui-keep-server-alive", self.api_keep_alive, methods=["GET"]
+        )
         self.app.mount("/", StaticFiles(directory=WEB_APP_DIR, html=True), name="assets")
         # fmt: on
 
@@ -247,9 +251,12 @@ class Api:
             enableControlnet=self.model_manager.enable_controlnet,
             controlnetMethod=self.model_manager.controlnet_method,
             disableModelSwitch=False,
-            isDesktop=False,
+            isDesktop=os.environ.get("ZHITU_DESKTOP") == "1",
             samplers=self.api_samplers(),
         )
+
+    def api_keep_alive(self):
+        return {"status": "ok"}
 
     def api_input_image(self) -> FileResponse:
         if self.config.input is None:
@@ -357,12 +364,25 @@ class Api:
 
     def launch(self):
         self.app.include_router(self.router)
-        uvicorn.run(
+        # uvicorn.run() installs signal handlers and fails off the main thread.
+        # The desktop launcher starts the server in a background thread.
+        if threading.current_thread() is threading.main_thread():
+            uvicorn.run(
+                self.combined_asgi_app,
+                host=self.config.host,
+                port=self.config.port,
+                timeout_keep_alive=999999999,
+            )
+            return
+        config = uvicorn.Config(
             self.combined_asgi_app,
             host=self.config.host,
             port=self.config.port,
             timeout_keep_alive=999999999,
         )
+        server = uvicorn.Server(config)
+        server.install_signal_handlers = lambda: None
+        server.run()
 
     def _build_file_manager(self) -> Optional[FileManager]:
         if self.config.input and self.config.input.is_dir():

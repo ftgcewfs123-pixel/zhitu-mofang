@@ -75,7 +75,7 @@ const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
             {...rest}
             ref={ref}
             tabIndex={-1}
-            className="cursor-default bg-background"
+            className="cursor-default rounded-lg text-foreground/90 hover:bg-primary/15 hover:text-primary"
           >
             <div className="icon-button-icon-wrapper">{children}</div>
           </Button>

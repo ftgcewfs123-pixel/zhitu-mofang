@@ -11,8 +11,10 @@ import {
   SelectValue,
 } from "../ui/select"
 import { CV2Flag } from "@/lib/types"
+import { useI18n } from "@/i18n"
 
 const CV2Options = () => {
+  const { t } = useI18n()
   const [settings, updateSettings] = useStore((state) => [
     state.settings,
     state.updateSettings,
@@ -22,7 +24,7 @@ const CV2Options = () => {
     <div className="flex flex-col gap-4 mt-4">
       <RowContainer>
         <LabelTitle
-          text="CV2 Flag"
+          text={t("cv2Flag")}
           url="https://docs.opencv.org/4.8.0/d7/d8b/group__photo__inpaint.html#gga8002a65f5a3328fbf15df81b842d3c3ca892824c38e258feb5e72f308a358d52e"
         />
         <Select
@@ -33,7 +35,7 @@ const CV2Options = () => {
           }}
         >
           <SelectTrigger className="w-[160px]">
-            <SelectValue placeholder="Select flag" />
+            <SelectValue placeholder={t("selectFlag")} />
           </SelectTrigger>
           <SelectContent align="end">
             <SelectGroup>
@@ -47,7 +49,8 @@ const CV2Options = () => {
         </Select>
       </RowContainer>
       <LabelTitle
-        text="CV2 Radius"
+        htmlFor="cv2-radius"
+        text={t("cv2Radius")}
         url="https://docs.opencv.org/4.8.0/d7/d8b/group__photo__inpaint.html#gga8002a65f5a3328fbf15df81b842d3c3ca892824c38e258feb5e72f308a358d52e"
       />
       <RowContainer>
