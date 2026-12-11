@@ -18,6 +18,11 @@ pip install -r requirements.txt
 python -m iopaint.desktop
 ```
 
-Windows 64 位便携包（解压后双击 `智图魔方.exe`）由 GitHub Actions 工作流 `Windows portable` 构建。默认是 CPU 版；CUDA 版在 Actions 里手动选择 `cuda`。
+Windows 64 位 CPU 版：
+
+- 便携包（解压后双击 `智图魔方.exe`）：https://github.com/ftgcewfs123-pixel/zhitu-mofang/releases/download/v0.1.1/zhitu-mofang-win64-cpu.zip （389,298,600 字节）
+- 安装包（桌面和开始菜单快捷方式，可卸载）：https://github.com/ftgcewfs123-pixel/zhitu-mofang/releases/download/v0.1.1/zhitu-mofang-setup-0.1.1.exe （241,720,622 字节）
+
+CUDA 版在 Actions 工作流 `Windows portable` 里手动选择 `cuda`。
 
 上游版权和 Apache-2.0 全文见 `LICENSE` 与 `NOTICE`。MAT、FcF 中的 StyleGAN 组件、BRIA RMBG 权重不是商业友好许可，见许可证审查。
