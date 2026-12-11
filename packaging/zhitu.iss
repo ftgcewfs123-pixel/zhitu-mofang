@@ -3,6 +3,12 @@
 #ifndef AppRoot
   #define AppRoot "portable-cpu"
 #endif
+#ifndef IconFile
+  #define IconFile "assets\brand\icon.ico"
+#endif
+#ifndef OutputFolder
+  #define OutputFolder "dist-setup"
+#endif
 
 [Setup]
 AppId={{8F3E2A1C-6B74-4D19-9C55-2A7E0B4F91D2}
@@ -12,9 +18,9 @@ AppPublisher=智图魔方
 DefaultDirName={localappdata}\ZhituMofang
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
-OutputDir=dist-setup
+OutputDir={#OutputFolder}
 OutputBaseFilename=zhitu-mofang-setup-{#AppVersion}
-SetupIconFile=assets\brand\icon.ico
+SetupIconFile={#IconFile}
 UninstallDisplayIcon={app}\智图魔方.exe
 Compression=lzma2
 SolidCompression=yes

@@ -170,7 +170,8 @@ jobs:
           $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1 -ExpandProperty FullName
           if (-not $iscc) { throw "Inno Setup compiler was not installed" }
           Write-Output "ISCC $iscc"
-          & $iscc "packaging\zhitu.iss" "/DAppRoot=portable-$env:VARIANT"
+          $root = (Get-Location).Path
+          & $iscc "packaging\zhitu.iss" "/DAppRoot=$root\portable-$env:VARIANT" "/DIconFile=$root\assets\brand\icon.ico" "/DOutputFolder=$root\dist-setup"
           if (-not (Test-Path "dist-setup\zhitu-mofang-setup-0.1.1.exe")) { throw "installer was not produced" }
 
       - name: Smoke test portable exe
