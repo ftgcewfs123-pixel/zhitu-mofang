@@ -20,13 +20,12 @@ import threading
 import time
 import traceback
 import urllib.request
-import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Optional
 
 
-SPLASH_HTML = """<!DOCTYPE html>
+SPLASH_HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
@@ -68,7 +67,8 @@ SPLASH_HTML = """<!DOCTYPE html>
           document.getElementById("msg").textContent = data.error;
           return;
         }
-        if (data.ready && data.url) {
+        var local = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/;
+        if (data.ready && local.test(data.url || "")) {
           window.location.replace(data.url);
           return;
         }
@@ -279,13 +279,28 @@ def _serve_status(status: StartupStatus, title: str):
     return httpd
 
 
+def _open_loopback(url: str) -> None:
+    from iopaint.local_url import is_loopback_url
+
+    if not is_loopback_url(url):
+        raise RuntimeError(f"拒绝打开非本机地址：{url}")
+    import webbrowser
+
+    webbrowser.open(url)
+
+
 def _open_window(app_url: str, title: str, status: StartupStatus, icon_png: Optional[Path]) -> None:
     del icon_png
+    from iopaint.local_url import is_loopback_url
+
+    if not is_loopback_url(app_url):
+        raise RuntimeError(f"拒绝打开非本机地址：{app_url}")
     httpd = _serve_status(status, title)
     splash_url = f"http://127.0.0.1:{httpd.server_address[1]}/"
     try:
         import webview
 
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = False
         window = webview.create_window(title, splash_url, width=1440, height=920, text_select=True)
 
         def _on_closed():
@@ -298,7 +313,7 @@ def _open_window(app_url: str, title: str, status: StartupStatus, icon_png: Opti
         webview.start()
         os._exit(0)
     except Exception:
-        webbrowser.open(splash_url)
+        _open_loopback(app_url if status.snapshot().get("ready") else splash_url)
         while True:
             time.sleep(0.5)
 

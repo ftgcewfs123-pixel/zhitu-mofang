@@ -1,5 +1,12 @@
 name: Windows portable
 
+concurrency:
+  group: windows-portable-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
 on:
   workflow_dispatch:
     inputs:
@@ -58,10 +65,12 @@ jobs:
           Expand-Archive embed.zip -DestinationPath runtime -Force
           Remove-Item embed.zip
           $pth = Get-ChildItem runtime -Filter "python*._pth" | Select-Object -First 1
+          # "._pth" enables isolated mode, which ignores PYTHONPATH.
+          # ".." is the folder that contains iopaint, next to runtime\.
           @"
           python310.zip
           .
-
+          ..
           Lib\site-packages
           import site
           "@ | Set-Content -Path $pth.FullName -Encoding ascii
@@ -142,6 +151,57 @@ jobs:
           [System.IO.Compression.ZipFile]::CreateFromDirectory($stagePath, $zipPath)
           Get-Item $zipPath | Select-Object FullName, Length
 
+      - name: Verify embedded Python can import the app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          .\portable-$env:VARIANT\runtime\python.exe -c "import iopaint; from iopaint.brand import load_brand; assert load_brand()['name']=='智图魔方'; print(load_brand()['name'])"
+
+      - name: Install Inno Setup
+        if: env.VARIANT == 'cpu'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest -Uri "https://jrsoftware.org/download.php/is.exe" -OutFile innosetup.exe
+          Start-Process .\innosetup.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -Wait
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not installed" }
+          & $iscc "packaging\zhitu.iss" "/DAppRoot=portable-$env:VARIANT"
+          if (-not (Test-Path "dist-setup\zhitu-mofang-setup-0.1.1.exe")) { throw "installer was not produced" }
+
+      - name: Smoke test portable exe
+        if: env.VARIANT == 'cpu'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dest = Join-Path $env:TEMP "zhitu-portable-smoke"
+          if (Test-Path $dest) { Remove-Item -Recurse -Force $dest }
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path (Get-Location) "zhitu-mofang-win64-$env:VARIANT.zip"), $dest)
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe (Join-Path $dest "智图魔方.exe") -Screenshot (Join-Path $pwd "ui-portable.png")
+
+      - name: Smoke test installed app
+        if: env.VARIANT == 'cpu'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $dir = Join-Path $env:TEMP "zhitu-installed"
+          if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+          Start-Process "dist-setup\zhitu-mofang-setup-0.1.1.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=$dir" -Wait
+          $exe = Join-Path $dir "智图魔方.exe"
+          if (-not (Test-Path $exe)) { throw "installed exe missing: $exe" }
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "智图魔方.lnk"
+          if (-not (Test-Path $desktop)) { throw "desktop shortcut was not created" }
+          $shell = New-Object -ComObject WScript.Shell
+          $shortcut = $shell.CreateShortcut($desktop)
+          if ($shortcut.TargetPath -match "https?://") { throw "shortcut points at a web page: $($shortcut.TargetPath)" }
+          if ($shortcut.TargetPath -notlike "*智图魔方.exe") { throw "shortcut target is '$($shortcut.TargetPath)'" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $exe -Screenshot (Join-Path $pwd "ui-installed.png")
+          $unins = Get-ChildItem $dir -Filter "unins*.exe" | Select-Object -First 1
+          if (-not $unins) { throw "uninstaller missing" }
+          Start-Process $unins.FullName -ArgumentList "/VERYSILENT /NORESTART" -Wait
+
       - name: Upload portable zip
         uses: actions/upload-artifact@v4
         with:
@@ -149,3 +209,38 @@ jobs:
           path: zhitu-mofang-win64-${{ env.VARIANT }}.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload installer and screenshots
+        if: env.VARIANT == 'cpu'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zhitu-mofang-setup-0.1.1
+          path: |
+            dist-setup/zhitu-mofang-setup-0.1.1.exe
+            ui-portable.png
+            ui-installed.png
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish GitHub release
+        if: env.VARIANT == 'cpu' && github.event_name != 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = "Continue"
+          $tag = "v0.1.1"
+          gh release view $tag *> $null
+          $missing = $LASTEXITCODE -ne 0
+          $ErrorActionPreference = "Stop"
+          $notes = @"
+          智图魔方 0.1.1
+
+          - zhitu-mofang-win64-cpu.zip：解压后双击 智图魔方.exe，只打开本机界面
+          - zhitu-mofang-setup-0.1.1.exe：安装到本机，创建桌面和开始菜单快捷方式，可卸载
+          "@
+          if ($missing) {
+            gh release create $tag --prerelease --target $env:GITHUB_SHA --title "智图魔方 0.1.1" --notes $notes
+          }
+          gh release upload $tag "zhitu-mofang-win64-$env:VARIANT.zip" "dist-setup\zhitu-mofang-setup-0.1.1.exe" --clobber
+

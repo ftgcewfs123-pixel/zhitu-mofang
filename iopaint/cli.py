@@ -11,6 +11,7 @@ from typer import Option
 from typer_config import use_json_config
 
 from iopaint.brand import load_brand
+from iopaint.local_url import is_loopback_url
 from iopaint.const import *
 from iopaint.progress import report
 from iopaint.runtime import setup_model_dir, dump_environment_info, check_device
@@ -202,8 +203,9 @@ def start(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if inbrowser:
-            webbrowser.open(f"http://localhost:{port}", new=0, autoraise=True)
+        local_ui = f"http://127.0.0.1:{port}/"
+        if inbrowser and is_loopback_url(local_ui):
+            webbrowser.open(local_ui, new=0, autoraise=True)
         yield
 
     app = FastAPI(title=_BRAND["name"], lifespan=lifespan)

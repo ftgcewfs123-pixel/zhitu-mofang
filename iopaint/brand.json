@@ -2,7 +2,7 @@
   "id": "zhitu-mofang",
   "name": "智图魔方",
   "nameEn": "Zhitu Mofang",
-  "version": "1.0.0",
+  "version": "0.1.1",
   "tagline": "本地 AI 图像修复、消除与重绘",
   "upstream": {
     "name": "IOPaint",
