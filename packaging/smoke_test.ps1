@@ -28,6 +28,20 @@ try {
             if (Test-Path $log) { Get-Content $log -Tail 80 }
             throw "launcher exited with code $($proc.ExitCode)"
         }
+        $statusFile = Join-Path $root "logs\startup_status.json"
+        if (Test-Path $statusFile) {
+            $statusText = [System.IO.File]::ReadAllText($statusFile)
+            if ($statusText -match '"error"\s*:\s*"') {
+                if (Test-Path $log) { Get-Content $log -Tail 80 }
+                throw "startup status reported an error"
+            }
+        }
+        $serverAlive = Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe'" |
+            Where-Object { $_.CommandLine -like "*iopaint.desktop*" }
+        if (-not $serverAlive -and ((Get-Date) -gt $deadline.AddMinutes(-11))) {
+            if (Test-Path $log) { Get-Content $log -Tail 80 }
+            throw "embedded python exited before the local UI answered"
+        }
         foreach ($port in 17356..17385) {
             try {
                 $client = New-Object System.Net.WebClient

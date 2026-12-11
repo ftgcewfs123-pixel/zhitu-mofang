@@ -27,51 +27,13 @@ def report(message: Optional[str] = None, percent: Optional[float] = None) -> No
         return
 
 
-class GuiTqdm:
-    """Wrap the real tqdm class and forward percent updates to the GUI."""
-
-    def __init__(self, *args, **kwargs):
-        if _ORIGINAL_TQDM is None:
-            raise RuntimeError("install_gui_tqdm() was not called")
-        self._bar = _ORIGINAL_TQDM(*args, **kwargs)
-        self._emit()
-
-    def _emit(self) -> None:
-        total = getattr(self._bar, "total", None) or 0
-        current = getattr(self._bar, "n", 0) or 0
-        percent = (current / total * 100.0) if total else None
-        report(None, percent)
-
-    def update(self, n=1):
-        result = self._bar.update(n)
-        self._emit()
-        return result
-
-    def close(self):
-        self._emit()
-        return self._bar.close()
-
-    def set_description(self, desc=None, refresh=True):
-        return self._bar.set_description(desc, refresh)
-
-    def __enter__(self):
-        self._bar.__enter__()
-        return self
-
-    def __exit__(self, exc_type, exc, tb):
-        return self._bar.__exit__(exc_type, exc, tb)
-
-    def __iter__(self):
-        for item in self._bar:
-            self._emit()
-            yield item
-
-    def __getattr__(self, name):
-        return getattr(self._bar, name)
-
-
 def install_gui_tqdm() -> None:
-    """Route tqdm progress bars used by torch.hub and Hugging Face to the GUI."""
+    """Route tqdm progress bars used by torch.hub and Hugging Face to the GUI.
+
+    tqdm.std.format_meter looks up format_interval on the class stored in the
+    tqdm.std module. A wrapper that is not a real tqdm subclass crashes the
+    first Hugging Face download with AttributeError.
+    """
     global _ORIGINAL_TQDM
     import tqdm
     import tqdm.auto
@@ -79,6 +41,32 @@ def install_gui_tqdm() -> None:
 
     if _ORIGINAL_TQDM is None:
         _ORIGINAL_TQDM = tqdm.std.tqdm
+
+    class GuiTqdm(_ORIGINAL_TQDM):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self._emit()
+
+        def _emit(self) -> None:
+            total = getattr(self, "total", None) or 0
+            current = getattr(self, "n", 0) or 0
+            percent = (current / total * 100.0) if total else None
+            report(None, percent)
+
+        def update(self, n=1):
+            result = super().update(n)
+            self._emit()
+            return result
+
+        def close(self):
+            self._emit()
+            return super().close()
+
+        def __iter__(self):
+            for item in super().__iter__():
+                self._emit()
+                yield item
+
     tqdm.tqdm = GuiTqdm
     tqdm.auto.tqdm = GuiTqdm
     tqdm.std.tqdm = GuiTqdm
