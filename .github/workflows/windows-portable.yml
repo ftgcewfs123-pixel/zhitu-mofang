@@ -164,10 +164,12 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Invoke-WebRequest -Uri "https://jrsoftware.org/download.php/is.exe" -OutFile innosetup.exe
+          $setupUrl = "https://github.com/jrsoftware/issrc/releases/download/is-7_1_1/innosetup-7.1.1-x64.exe"
+          Invoke-WebRequest -Uri $setupUrl -OutFile innosetup.exe
           Start-Process .\innosetup.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-" -Wait
-          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler was not installed" }
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $iscc) { throw "Inno Setup compiler was not installed" }
+          Write-Output "ISCC $iscc"
           & $iscc "packaging\zhitu.iss" "/DAppRoot=portable-$env:VARIANT"
           if (-not (Test-Path "dist-setup\zhitu-mofang-setup-0.1.1.exe")) { throw "installer was not produced" }
 
