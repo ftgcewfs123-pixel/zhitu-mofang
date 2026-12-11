@@ -19,7 +19,13 @@ on:
           - cpu
           - cuda
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
   push:
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
     branches:
       - main
       - cursor/zhitu-mofang-rebrand-9be4
@@ -184,7 +190,10 @@ jobs:
           New-Item -ItemType Directory -Force -Path $dest | Out-Null
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           [System.IO.Compression.ZipFile]::ExtractToDirectory((Join-Path (Get-Location) "zhitu-mofang-win64-$env:VARIANT.zip"), $dest)
-          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe (Join-Path $dest "智图魔方.exe") -Screenshot (Join-Path $pwd "ui-portable.png")
+          $brand = -join ([char]0x667A, [char]0x56FE, [char]0x9B54, [char]0x65B9)
+          $exe = Join-Path $dest ($brand + ".exe")
+          if (-not (Test-Path -LiteralPath $exe)) { throw "portable exe missing: $exe" }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $exe -Screenshot (Join-Path $pwd "ui-portable.png")
 
       - name: Smoke test installed app
         if: env.VARIANT == 'cpu'
@@ -194,15 +203,16 @@ jobs:
           $dir = Join-Path $env:TEMP "zhitu-installed"
           if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
           Start-Process "dist-setup\zhitu-mofang-setup-0.1.1.exe" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=$dir" -Wait
-          $exe = Join-Path $dir "智图魔方.exe"
-          if (-not (Test-Path $exe)) { throw "installed exe missing: $exe" }
-          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) "智图魔方.lnk"
-          if (-not (Test-Path $desktop)) { throw "desktop shortcut was not created" }
+          $brand = -join ([char]0x667A, [char]0x56FE, [char]0x9B54, [char]0x65B9)
+          $exe = Join-Path $dir ($brand + ".exe")
+          if (-not (Test-Path -LiteralPath $exe)) { throw "installed exe missing: $exe" }
+          $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) ($brand + ".lnk")
+          if (-not (Test-Path -LiteralPath $desktop)) { throw "desktop shortcut was not created" }
           $shell = New-Object -ComObject WScript.Shell
           $shortcut = $shell.CreateShortcut($desktop)
           if ($shortcut.TargetPath -match "https?://") { throw "shortcut points at a web page: $($shortcut.TargetPath)" }
-          if ($shortcut.TargetPath -notlike "*智图魔方.exe") { throw "shortcut target is '$($shortcut.TargetPath)'" }
-          powershell -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $exe -Screenshot (Join-Path $pwd "ui-installed.png")
+          if ($shortcut.TargetPath -notlike ("*" + $brand + ".exe")) { throw "shortcut target is '$($shortcut.TargetPath)'" }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $shortcut.TargetPath -Screenshot (Join-Path $pwd "ui-installed.png")
           $unins = Get-ChildItem $dir -Filter "unins*.exe" | Select-Object -First 1
           if (-not $unins) { throw "uninstaller missing" }
           Start-Process $unins.FullName -ArgumentList "/VERYSILENT /NORESTART" -Wait

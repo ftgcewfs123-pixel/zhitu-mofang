@@ -4,6 +4,9 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+# U+667A U+56FE U+9B54 U+65B9. Kept as code points so Windows PowerShell
+# does not parse this file with the system ANSI code page.
+$brand = -join ([char]0x667A, [char]0x56FE, [char]0x9B54, [char]0x65B9)
 $root = Split-Path -Parent $Exe
 $log = Join-Path $root "logs\server.log"
 $proc = Start-Process -FilePath $Exe -WorkingDirectory $root -PassThru
@@ -30,7 +33,7 @@ try {
                 $client = New-Object System.Net.WebClient
                 $bytes = $client.DownloadData("http://127.0.0.1:$port/")
                 $html = [System.Text.Encoding]::UTF8.GetString($bytes)
-                if ($html -match "智图魔方" -and $html -match "favicon.svg") {
+                if ($html.Contains($brand) -and $html.Contains("favicon.svg")) {
                     $url = "http://127.0.0.1:$port/"
                     break
                 }
@@ -53,9 +56,27 @@ try {
         if (-not (Test-Path $edge)) {
             $edge = Join-Path ${env:ProgramFiles(x86)} "Microsoft\Edge\Application\msedge.exe"
         }
+        if (-not (Test-Path $edge)) { throw "Edge was not found for the UI screenshot" }
         $profile = Join-Path $env:TEMP ("edge-smoke-" + [guid]::NewGuid().ToString("n"))
-        & $edge --headless=new --disable-gpu --user-data-dir="$profile" --window-size=1440,900 --screenshot="$Screenshot" $url
+        $edgeArgs = @(
+            "--headless=new",
+            "--disable-gpu",
+            "--user-data-dir=$profile",
+            "--window-size=1440,900",
+            "--screenshot=$Screenshot",
+            $url
+        )
+        $shot = Start-Process -FilePath $edge -ArgumentList $edgeArgs -PassThru -WindowStyle Hidden
+        if (-not $shot.WaitForExit(90000)) {
+            Stop-Process -Id $shot.Id -Force -ErrorAction SilentlyContinue
+            throw "screenshot timed out"
+        }
+        if (-not (Test-Path $Screenshot)) {
+            $fallback = Join-Path (Get-Location) "screenshot.png"
+            if (Test-Path $fallback) { Copy-Item $fallback $Screenshot -Force }
+        }
         if (-not (Test-Path $Screenshot)) { throw "screenshot was not written" }
+        Write-Output "SCREENSHOT $Screenshot"
     }
 } finally {
     Stop-Zhitu $proc
