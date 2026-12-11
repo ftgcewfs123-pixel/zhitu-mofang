@@ -206,13 +206,24 @@ jobs:
           $brand = -join ([char]0x667A, [char]0x56FE, [char]0x9B54, [char]0x65B9)
           $exe = Join-Path $dir ($brand + ".exe")
           if (-not (Test-Path -LiteralPath $exe)) { throw "installed exe missing: $exe" }
+          function Assert-AppShortcut([string]$path, [string]$name) {
+            if (-not (Test-Path -LiteralPath $path)) { throw "shortcut missing: $path" }
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            if ($bytes.Length -lt 76 -or $bytes[0] -ne 0x4C) { throw "not a Windows shortcut: $path" }
+            $text = [System.Text.Encoding]::Unicode.GetString($bytes)
+            if ($text -match "https?://") { throw "shortcut contains a web URL: $path" }
+            $needle = $name + ".exe"
+            $match = [regex]::Match($text, "[A-Za-z]:\\[^\u0000]*?" + [regex]::Escape($needle))
+            if (-not $match.Success) { throw "shortcut does not target ${needle}: $path" }
+            if (-not (Test-Path -LiteralPath $match.Value)) { throw "shortcut target missing: $($match.Value)" }
+            return $match.Value
+          }
           $desktop = Join-Path ([Environment]::GetFolderPath("Desktop")) ($brand + ".lnk")
-          if (-not (Test-Path -LiteralPath $desktop)) { throw "desktop shortcut was not created" }
-          $shell = New-Object -ComObject WScript.Shell
-          $shortcut = $shell.CreateShortcut($desktop)
-          if ($shortcut.TargetPath -match "https?://") { throw "shortcut points at a web page: $($shortcut.TargetPath)" }
-          if ($shortcut.TargetPath -notlike ("*" + $brand + ".exe")) { throw "shortcut target is '$($shortcut.TargetPath)'" }
-          pwsh -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $shortcut.TargetPath -Screenshot (Join-Path $pwd "ui-installed.png")
+          $programs = Join-Path ([Environment]::GetFolderPath("Programs")) ($brand + ".lnk")
+          $target = Assert-AppShortcut $desktop $brand
+          $menuTarget = Assert-AppShortcut $programs $brand
+          if ($target -ne $menuTarget) { throw "desktop and Start Menu shortcuts differ" }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File packaging\smoke_test.ps1 -Exe $target -Screenshot (Join-Path $pwd "ui-installed.png")
           $unins = Get-ChildItem $dir -Filter "unins*.exe" | Select-Object -First 1
           if (-not $unins) { throw "uninstaller missing" }
           Start-Process $unins.FullName -ArgumentList "/VERYSILENT /NORESTART" -Wait
