@@ -155,7 +155,8 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          .\portable-$env:VARIANT\runtime\python.exe -c "import iopaint; from iopaint.brand import load_brand; assert load_brand()['name']=='智图魔方'; print(load_brand()['name'])"
+          $py = Join-Path (Get-Location) "portable-$env:VARIANT\runtime\python.exe"
+          & $py -c "import iopaint; from iopaint.brand import load_brand; assert load_brand()['name']=='智图魔方'; print(load_brand()['name'])"
 
       - name: Install Inno Setup
         if: env.VARIANT == 'cpu'
