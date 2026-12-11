@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="智图魔方">
+  <title>智图魔方</title>
+  <rect width="1024" height="1024" rx="224" fill="#1c212b"/>
+  <polygon points="512,236 792,392 512,548 232,392" fill="#8eb9ff"/>
+  <polygon points="232,392 512,548 512,836 232,680" fill="#3b82f6"/>
+  <polygon points="512,548 792,392 792,680 512,836" fill="#1d4ed8"/>
+  <polygon points="512,300 700,408 512,516 324,408" fill="#f8fafc" opacity="0.95"/>
+  <polygon points="512,348 612,406 512,464 412,406" fill="#1d4ed8"/>
+</svg>

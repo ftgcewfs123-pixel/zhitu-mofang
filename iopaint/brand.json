@@ -1,0 +1,15 @@
+{
+  "id": "zhitu-mofang",
+  "name": "智图魔方",
+  "nameEn": "Zhitu Mofang",
+  "version": "0.1.1",
+  "tagline": "本地 AI 图像修复、消除与重绘",
+  "upstream": {
+    "name": "IOPaint",
+    "url": "https://github.com/Sanster/IOPaint",
+    "license": "Apache-2.0",
+    "version": "1.6.0",
+    "commit": "61a759fb3f332bacdce8b2813f4837495c9b86e0"
+  },
+  "repository": "https://github.com/ftgcewfs123-pixel/zhitu-mofang"
+}

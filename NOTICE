@@ -1,0 +1,17 @@
+智图魔方
+Copyright 2026 智图魔方 contributors
+
+This product is a derivative of IOPaint.
+IOPaint — Copyright PanicByte (Sanster)
+https://github.com/Sanster/IOPaint
+Licensed under the Apache License, Version 2.0.
+Upstream commit: 61a759fb3f332bacdce8b2813f4837495c9b86e0
+
+Changes from upstream are limited to branding, the desktop launcher,
+packaging, and the web interface. Inpainting algorithms and model code
+are kept. See docs/修改记录.md.
+
+Third-party notices: docs/许可证审查.md
+
+The name “IOPaint” belongs to its owner. This project does not use it
+as the product name.

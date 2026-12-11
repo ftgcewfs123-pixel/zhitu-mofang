@@ -1,0 +1,428 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react"
+import brand from "../../../iopaint/brand.json"
+
+export type Lang = "zh-CN" | "en"
+
+const zhCN = {
+  uploadImage: "上传图片",
+  uploadMask: "上传自定义蒙版",
+  maskSizeMismatch: "蒙版尺寸必须与图片一致：{w}x{h}",
+  runCustomMask: "使用自定义蒙版",
+  rerunMask: "用上一张蒙版再处理",
+  customMask: "自定义蒙版",
+  clickOrDrag: "点击或拖入图片",
+  tapToLoad: "点按以载入图片",
+  fileTooLarge: "文件过大",
+  errorPrefix: "错误：{message}",
+  dropHint: "支持 JPG、PNG、WebP、BMP。也可以直接粘贴截图。",
+  resetZoom: "重置缩放与平移",
+  undo: "撤销",
+  redo: "重做",
+  showOriginal: "查看原图",
+  saveImage: "保存图片",
+  runInpainting: "开始修复",
+  somethingWrong: "出错了",
+  copiedToClipboard: "已把修复结果复制到剪贴板",
+  hotkeys: "快捷键",
+  hotkeyPan: "平移画布",
+  hotkeyReset: "重置缩放 / 平移",
+  hotkeyBrushDown: "减小笔刷",
+  hotkeyBrushUp: "增大笔刷",
+  hotkeyOriginal: "查看原图",
+  hotkeyUndo: "撤销",
+  hotkeyRedo: "重做",
+  hotkeyCopy: "复制结果",
+  hotkeyPaste: "粘贴图片",
+  hotkeyManual: "手动触发修复",
+  hotkeyHotkeys: "打开快捷键",
+  hotkeySettings: "打开设置",
+  hotkeyFileManager: "打开文件管理",
+  spaceDrag: "空格 + 拖动",
+  holdTab: "按住 Tab",
+  settings: "设置",
+  settingsTitle: "设置",
+  tabModel: "模型",
+  tabGeneral: "常规",
+  tabPlugins: "插件",
+  ok: "确定",
+  currentModel: "当前模型",
+  availableModels: "可用模型",
+  downloadModelFirst: "请先下载模型",
+  modelInpaint: "消除修复",
+  modelSd: "Stable Diffusion",
+  modelSdInpaint: "SD 局部重绘",
+  modelOther: "其他扩散模型",
+  manualInpaint: "手动触发修复",
+  manualInpaintDesc: "使用消除类模型时，画完蒙版后点击按钮再开始处理。",
+  downloadMask: "同时下载蒙版",
+  downloadMaskDesc: "保存修复结果时，一并下载蒙版。",
+  autoPrompt: "自动提取提示词",
+  autoPromptDesc: "从图片元数据中自动读取正向 / 反向提示词。",
+  removeBg: "去除背景",
+  removeBgDesc: "去背模型。BRIA RMBG 权重仅限非商业用途，商用请换用 u2net 等模型并另行取得授权。",
+  selectRemoveBg: "选择去背模型",
+  realesrgan: "RealESRGAN",
+  realesrganDesc: "超分辨率模型",
+  selectRealesrgan: "选择 RealESRGAN 模型",
+  interactiveSeg: "交互式分割",
+  interactiveSegDesc: "交互式分割模型",
+  selectInteractiveSeg: "选择分割模型",
+  switchingModel: "正在将模型从 {from} 切换到 {to}",
+  switchingPlugin: "正在将 {plugin} 从 {from} 切换到 {to}",
+  switchModelOk: "已切换到 {name}",
+  switchModelFail: "切换到 {name} 失败：{error}",
+  switchPluginFail: "切换 {plugin} 到 {name} 失败：{error}",
+  loading: "正在加载…",
+  close: "关闭",
+  moreInfo: "更多说明",
+  removeBackground: "去除背景",
+  generateMask: "生成蒙版",
+  upscale2: "放大 2 倍",
+  upscale4: "放大 4 倍",
+  pluginRemoveBG: "去除背景",
+  pluginAnime: "动漫分割",
+  pluginRealESRGAN: "超分辨率",
+  pluginGFPGAN: "人脸修复 GFPGAN",
+  pluginRestoreFormer: "人脸修复 RestoreFormer",
+  pluginInteractive: "交互式分割",
+  promptPlaceholder: "描述希望重绘成的内容…",
+  paint: "重绘",
+  fileManager: "文件管理",
+  imagesCount: "图片（{count}）",
+  rowsLayout: "列表",
+  gridLayout: "网格",
+  searchFiles: "按文件名搜索",
+  imageDirectory: "输入目录",
+  outputDirectory: "输出目录",
+  maskDirectory: "蒙版目录",
+  sortName: "名称",
+  sortCreated: "创建时间",
+  sortModified: "修改时间",
+  descending: "降序",
+  ascending: "升序",
+  segDialogTitle: "要清除这块区域，还是按它新建内容？",
+  remove: "清除",
+  createNew: "新建",
+  cancel: "取消",
+  accept: "确认",
+  cropper: "裁切处理",
+  cropperTip: "只处理图片的一部分，加快推理并降低显存占用。",
+  brushnet: "BrushNet",
+  brushnetTip: "BrushNet 是可插在 SD 1.5 上的局部重绘模型。",
+  selectBrushnet: "选择 BrushNet 模型",
+  controlnet: "ControlNet",
+  controlnetTip: "用额外的条件图控制生成结果。",
+  selectControl: "选择控制方式",
+  lcmLora: "LCM LoRA",
+  lcmLoraTip: "通常 2 到 8 步即可出图。建议把引导系数设为 0，或试 1.0 到 2.0。启用后会自动使用 LCM 采样器。",
+  negativePrompt: "反向提示词",
+  negativePromptTip: "告诉模型不要生成哪些内容。",
+  exampleImage: "参考图",
+  exampleImageTip: "用一张参考图引导生成。",
+  uploadExample: "上传参考图",
+  exampleAlt: "参考图",
+  imageGuidance: "图像引导强度",
+  imageGuidanceTip: "把结果拉向原图。数值越高越接近原图，但画质可能下降。",
+  strength: "重绘强度",
+  strengthTip: "决定在原图上加入多少噪声。数值越高，结果与原图差别越大。",
+  extender: "扩图",
+  extenderTip: "向外扩展画面并补全内容。",
+  selectAxis: "选择方向",
+  "axis.x": "水平",
+  "axis.y": "垂直",
+  "axis.xy": "四周",
+  task: "任务",
+  taskTip: "PowerPaint 任务。使用扩图时会自动切换为向外补全。物体消除和扩图建议把引导系数设到 10 或更高。",
+  selectTask: "选择任务",
+  "task.text-guided": "文本引导",
+  "task.object-remove": "物体消除",
+  "task.context-aware": "上下文感知",
+  "task.shape-guided": "形状引导",
+  "task.outpainting": "向外补全",
+  powerpaintV2: "PowerPaint V2",
+  powerpaintV2Tip: "PowerPaint 可插在任意 SD 1.5 底模上做局部重绘。",
+  steps: "步数",
+  stepsTip: "去噪步数。步数越多通常质量越好，但更慢。",
+  guidance: "引导系数",
+  guidanceTip: "控制结果与提示词的贴合程度。数值越高，越严格遵循提示词。",
+  sampler: "采样器",
+  selectSampler: "选择采样器",
+  seed: "种子",
+  seedTip: "参数和种子都固定时，可以复现同一张结果。",
+  maskBlur: "蒙版羽化",
+  maskBlurTip: "处理前模糊蒙版边缘的像素数，让修复边界更自然。",
+  matchHistograms: "匹配直方图",
+  matchHistogramsTip: "把修复结果的色彩分布对齐到原图。",
+  maskOp: "蒙版调整",
+  maskOpTip: "扩大或缩小蒙版。拖动滑杆调整膨胀或腐蚀的核大小。",
+  expand: "扩大",
+  shrink: "缩小",
+  reverse: "反转",
+  clear: "清除",
+  cv2Flag: "OpenCV 算法",
+  selectFlag: "选择算法",
+  cv2Radius: "修复半径",
+  coffeeTip: "请作者喝杯咖啡",
+  coffeeTitle: "请作者喝杯咖啡",
+  coffeeBody: "如果这个项目对你有帮助，可以请原作者喝杯咖啡支持开发。谢谢！",
+  apiError: "{detail}\n请截取终端中的详细报错。",
+  langToggle: "EN",
+} as const
+
+export type MessageKey = keyof typeof zhCN
+
+const en: Record<MessageKey, string> = {
+  uploadImage: "Upload image",
+  uploadMask: "Upload custom mask",
+  maskSizeMismatch: "Mask size must match the image: {w}x{h}",
+  runCustomMask: "Run custom mask",
+  rerunMask: "Rerun previous mask",
+  customMask: "Custom mask",
+  clickOrDrag: "Click or drop an image",
+  tapToLoad: "Tap to load a picture",
+  fileTooLarge: "File is too large",
+  errorPrefix: "Error: {message}",
+  dropHint: "JPG, PNG, WebP and BMP. You can also paste a screenshot.",
+  resetZoom: "Reset zoom and pan",
+  undo: "Undo",
+  redo: "Redo",
+  showOriginal: "Show original image",
+  saveImage: "Save image",
+  runInpainting: "Run inpainting",
+  somethingWrong: "Something went wrong",
+  copiedToClipboard: "Copied the result to the clipboard",
+  hotkeys: "Shortcuts",
+  hotkeyPan: "Pan",
+  hotkeyReset: "Reset zoom / pan",
+  hotkeyBrushDown: "Decrease brush size",
+  hotkeyBrushUp: "Increase brush size",
+  hotkeyOriginal: "View original image",
+  hotkeyUndo: "Undo",
+  hotkeyRedo: "Redo",
+  hotkeyCopy: "Copy result",
+  hotkeyPaste: "Paste image",
+  hotkeyManual: "Trigger manual inpainting",
+  hotkeyHotkeys: "Toggle shortcuts",
+  hotkeySettings: "Toggle settings",
+  hotkeyFileManager: "Toggle file manager",
+  spaceDrag: "Space + Drag",
+  holdTab: "Hold Tab",
+  settings: "Settings",
+  settingsTitle: "Settings",
+  tabModel: "Model",
+  tabGeneral: "General",
+  tabPlugins: "Plugins",
+  ok: "OK",
+  currentModel: "Current model",
+  availableModels: "Available models",
+  downloadModelFirst: "Download a model first",
+  modelInpaint: "Erase",
+  modelSd: "Stable Diffusion",
+  modelSdInpaint: "Stable Diffusion Inpaint",
+  modelOther: "Other diffusion",
+  manualInpaint: "Manual inpainting",
+  manualInpaintDesc: "For erase models, click a button to run after drawing a mask.",
+  downloadMask: "Also download the mask",
+  downloadMaskDesc: "Download the mask together with the saved result.",
+  autoPrompt: "Auto-extract prompt",
+  autoPromptDesc: "Read the prompt and negative prompt from image metadata.",
+  removeBg: "Remove background",
+  removeBgDesc: "Background-removal model. BRIA RMBG weights are non-commercial; switch to u2net or another licensed model for commercial use.",
+  selectRemoveBg: "Select a background-removal model",
+  realesrgan: "RealESRGAN",
+  realesrganDesc: "Super-resolution model",
+  selectRealesrgan: "Select a RealESRGAN model",
+  interactiveSeg: "Interactive segmentation",
+  interactiveSegDesc: "Interactive segmentation model",
+  selectInteractiveSeg: "Select a segmentation model",
+  switchingModel: "Switching model from {from} to {to}",
+  switchingPlugin: "Switching {plugin} from {from} to {to}",
+  switchModelOk: "Switched to {name}",
+  switchModelFail: "Failed to switch to {name}: {error}",
+  switchPluginFail: "Failed to switch {plugin} to {name}: {error}",
+  loading: "Loading…",
+  close: "Close",
+  moreInfo: "More info",
+  removeBackground: "Remove background",
+  generateMask: "Generate mask",
+  upscale2: "Upscale 2x",
+  upscale4: "Upscale 4x",
+  pluginRemoveBG: "Remove background",
+  pluginAnime: "Anime segmentation",
+  pluginRealESRGAN: "Super resolution",
+  pluginGFPGAN: "Face restore GFPGAN",
+  pluginRestoreFormer: "Face restore RestoreFormer",
+  pluginInteractive: "Interactive segmentation",
+  promptPlaceholder: "Describe what to repaint…",
+  paint: "Paint",
+  fileManager: "File manager",
+  imagesCount: "Images ({count})",
+  rowsLayout: "Rows",
+  gridLayout: "Grid",
+  searchFiles: "Search by file name",
+  imageDirectory: "Input directory",
+  outputDirectory: "Output directory",
+  maskDirectory: "Mask directory",
+  sortName: "Name",
+  sortCreated: "Created time",
+  sortModified: "Modified time",
+  descending: "Descending",
+  ascending: "Ascending",
+  segDialogTitle: "Remove this area, or create something new?",
+  remove: "Remove",
+  createNew: "Create new",
+  cancel: "Cancel",
+  accept: "Accept",
+  cropper: "Cropper",
+  cropperTip: "Inpaint part of the image to speed up inference and reduce memory use.",
+  brushnet: "BrushNet",
+  brushnetTip: "BrushNet is a plug-in inpainting model for SD 1.5 checkpoints.",
+  selectBrushnet: "Select a BrushNet model",
+  controlnet: "ControlNet",
+  controlnetTip: "Use an extra conditioning image to control generation.",
+  selectControl: "Select a control method",
+  lcmLora: "LCM LoRA",
+  lcmLoraTip: "Generate in about 2–8 steps. Try guidance 0, or between 1.0 and 2.0. LCM sampler is selected automatically.",
+  negativePrompt: "Negative prompt",
+  negativePromptTip: "Steers the model away from things you do not want.",
+  exampleImage: "Example image",
+  exampleImageTip: "An example image that guides generation.",
+  uploadExample: "Upload example image",
+  exampleAlt: "Example",
+  imageGuidance: "Image guidance scale",
+  imageGuidanceTip: "Pulls the result toward the source image. Higher values stay closer to the source, often with lower quality.",
+  strength: "Strength",
+  strengthTip: "How much noise is added to the base image. Higher values differ more from the original.",
+  extender: "Extender",
+  extenderTip: "Outpaint the image and extend its content.",
+  selectAxis: "Select a direction",
+  "axis.x": "Horizontal",
+  "axis.y": "Vertical",
+  "axis.xy": "All sides",
+  task: "Task",
+  taskTip: "PowerPaint task. Extender automatically uses outpainting. For object removal and outpainting, set guidance to 10 or higher.",
+  selectTask: "Select a task",
+  "task.text-guided": "Text guided",
+  "task.object-remove": "Object removal",
+  "task.context-aware": "Context aware",
+  "task.shape-guided": "Shape guided",
+  "task.outpainting": "Outpainting",
+  powerpaintV2: "PowerPaint V2",
+  powerpaintV2Tip: "PowerPaint plugs into SD 1.5 checkpoints for inpainting.",
+  steps: "Steps",
+  stepsTip: "Denoising steps. More steps usually look better and run slower.",
+  guidance: "Guidance",
+  guidanceTip: "How closely the image follows the prompt. Higher values follow it more strictly.",
+  sampler: "Sampler",
+  selectSampler: "Select a sampler",
+  seed: "Seed",
+  seedTip: "The same parameters and a fixed seed reproduce the same image.",
+  maskBlur: "Mask blur",
+  maskBlurTip: "How many pixels to blur the mask so the boundary looks natural.",
+  matchHistograms: "Match histograms",
+  matchHistogramsTip: "Match the result colors to the source image.",
+  maskOp: "Mask adjust",
+  maskOpTip: "Expand or shrink the mask. The slider sets the dilation or erosion kernel.",
+  expand: "Expand",
+  shrink: "Shrink",
+  reverse: "Reverse",
+  clear: "Clear",
+  cv2Flag: "OpenCV method",
+  selectFlag: "Select a method",
+  cv2Radius: "Radius",
+  coffeeTip: "Buy the author a coffee",
+  coffeeTitle: "Buy the author a coffee",
+  coffeeBody: "If this project is useful, you can buy the original author a coffee. Thank you!",
+  apiError: "{detail}\nPlease screenshot the detailed error in the terminal.",
+  langToggle: "中文",
+}
+
+const catalogs: Record<Lang, Record<MessageKey, string>> = {
+  "zh-CN": zhCN,
+  en,
+}
+
+const STORAGE_KEY = "zhitu-lang"
+
+export function getLang(): Lang {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "zh-CN"
+  } catch {
+    return "zh-CN"
+  }
+}
+
+export function translate(
+  lang: Lang,
+  key: MessageKey,
+  vars?: Record<string, string | number>
+): string {
+  let text = catalogs[lang][key] ?? catalogs["zh-CN"][key] ?? key
+  if (vars) {
+    for (const [name, value] of Object.entries(vars)) {
+      text = text.split(`{${name}}`).join(String(value))
+    }
+  }
+  return text
+}
+
+type I18nValue = {
+  lang: Lang
+  setLang: (lang: Lang) => void
+  toggleLang: () => void
+  t: (key: MessageKey, vars?: Record<string, string | number>) => string
+  brandName: string
+  tagline: string
+}
+
+const I18nContext = createContext<I18nValue | null>(null)
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>(getLang)
+
+  const setLang = useCallback((next: Lang) => {
+    setLangState(next)
+    try {
+      localStorage.setItem(STORAGE_KEY, next)
+    } catch {
+      /* ignore private-mode storage failures */
+    }
+  }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = lang === "en" ? "en" : "zh-CN"
+    document.title = brand.name
+  }, [lang])
+
+  const value = useMemo<I18nValue>(
+    () => ({
+      lang,
+      setLang,
+      toggleLang: () => setLang(lang === "zh-CN" ? "en" : "zh-CN"),
+      t: (key, vars) => translate(lang, key, vars),
+      brandName: brand.name,
+      tagline: brand.tagline,
+    }),
+    [lang, setLang]
+  )
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+}
+
+export function useI18n() {
+  const value = useContext(I18nContext)
+  if (!value) {
+    throw new Error("useI18n must be used within I18nProvider")
+  }
+  return value
+}
+
+export { brand }
