@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
-    [string]$Screenshot = ""
+    [string]$Screenshot = "",
+    [switch]$CloseProgress
 )
 
 $ErrorActionPreference = "Stop"
@@ -12,6 +13,35 @@ $log = Join-Path $root "logs\server.log"
 $proc = Start-Process -FilePath $Exe -WorkingDirectory $root -PassThru
 $deadline = (Get-Date).AddMinutes(12)
 $url = $null
+$closedProgress = $false
+
+if ($CloseProgress) {
+    Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class ZhituWindow {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+  public static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
+  [DllImport("user32.dll")]
+  public static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+}
+"@
+    $closeDeadline = (Get-Date).AddSeconds(45)
+    while ((Get-Date) -lt $closeDeadline) {
+        if ($proc.HasExited) { throw "launcher exited before the progress window appeared" }
+        $hwnd = [ZhituWindow]::FindWindow($null, $brand)
+        if ($hwnd -ne [IntPtr]::Zero) {
+            [void][ZhituWindow]::PostMessage($hwnd, 0x0010, [IntPtr]::Zero, [IntPtr]::Zero)
+            $closedProgress = $true
+            Write-Output "CLOSED_PROGRESS"
+            break
+        }
+        Start-Sleep -Milliseconds 100
+    }
+    if (-not $closedProgress) { throw "progress window was not found to close" }
+    Start-Sleep -Seconds 2
+    if ($proc.HasExited) { throw "launcher exited after the progress window was closed" }
+}
 
 function Stop-Zhitu($started) {
     if ($started -and -not $started.HasExited) {

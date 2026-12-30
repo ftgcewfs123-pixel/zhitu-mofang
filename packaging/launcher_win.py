@@ -108,7 +108,7 @@ def _wait_until_ready(proc: subprocess.Popen, status_file: Path, log_path: Path,
 
 def _open_local_ui(url: str) -> None:
     if not is_loopback_url(url):
-        _message(f"已拒绝打开非本机地址：\n{url}")
+        _message(_failure_text(f"已拒绝打开非本机地址：{url}", _root() / "logs" / "server.log"))
         return
     try:
         import webview
@@ -137,6 +137,22 @@ def _open_local_ui(url: str) -> None:
     webbrowser.open(url)
 
 
+def _failure_text(reason: str, log_path: Path) -> str:
+    text = (reason or "").strip() or "本地服务没有给出失败原因。"
+    if "日志：" not in text:
+        text = f"{text}\n日志：{log_path}"
+    return text
+
+
+def _note(log_path: Path, text: str) -> None:
+    try:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as handle:
+            handle.write(text.rstrip() + "\n")
+    except Exception:
+        pass
+
+
 def _wait_with_progress(proc, status_file, log_path):
     result = {}
 
@@ -151,7 +167,7 @@ def _wait_with_progress(proc, status_file, log_path):
 
         root = tk.Tk()
         root.title("智图魔方")
-        root.geometry("480x180")
+        root.geometry("480x230")
         root.resizable(False, False)
         root.configure(bg="#1c212b")
         tk.Label(
@@ -160,7 +176,7 @@ def _wait_with_progress(proc, status_file, log_path):
             bg="#1c212b",
             fg="#f8fafc",
             font=("Microsoft YaHei", 18, "bold"),
-        ).pack(pady=(28, 8))
+        ).pack(pady=(22, 8))
         message = tk.Label(
             root,
             text="正在启动本地服务…",
@@ -170,11 +186,34 @@ def _wait_with_progress(proc, status_file, log_path):
             wraplength=440,
         )
         message.pack()
+        track = tk.Canvas(root, width=360, height=8, bg="#2a3140", highlightthickness=0)
+        track.pack(pady=(12, 6))
+        bar = track.create_rectangle(0, 0, 0, 8, fill="#3b82f6", width=0)
+        tk.Label(
+            root,
+            text="关闭此窗口不会取消启动，完成后仍会打开界面。",
+            bg="#1c212b",
+            fg="#94a3b8",
+            font=("Microsoft YaHei", 9),
+        ).pack()
+
+        def hide_and_keep_waiting():
+            # Closing the progress window used to end mainloop early, and the
+            # launcher then killed a server that was still downloading the model.
+            _note(log_path.parent / "launcher.log", "进度窗口已关闭，继续等待本地服务。")
+            root.withdraw()
+
+        root.protocol("WM_DELETE_WINDOW", hide_and_keep_waiting)
 
         def tick():
             status = _read_status(status_file)
-            if status.get("message"):
-                message.configure(text=str(status["message"]))
+            text = str(status.get("message") or "正在启动本地服务…")
+            percent = status.get("percent")
+            if isinstance(percent, (int, float)):
+                shown = max(0, min(100, int(percent)))
+                text = f"{text}  {shown}%"
+                track.coords(bar, 0, 0, int(360 * shown / 100), 8)
+            message.configure(text=text)
             if "url" in result:
                 root.quit()
                 return
@@ -186,10 +225,16 @@ def _wait_with_progress(proc, status_file, log_path):
             root.destroy()
         except Exception:
             pass
-    except Exception:
-        while "url" not in result:
-            time.sleep(0.2)
-    return result.get("url"), result.get("error") or "启动失败。"
+    except Exception as exc:
+        _note(log_path.parent / "launcher.log", f"进度窗口未能显示：{exc}")
+    # The window may have been closed, or the toolkit may have failed.
+    # Either way the server keeps starting until the worker finishes.
+    while "url" not in result:
+        time.sleep(0.2)
+    url = result.get("url")
+    if url:
+        return url, ""
+    return None, _failure_text(result.get("error") or "", log_path)
 
 
 def main() -> int:
@@ -202,9 +247,12 @@ def main() -> int:
     status_file = logs / "startup_status.json"
     if not pythonw.exists():
         _message(
-            "未找到内置 Python（runtime\\pythonw.exe）。\n"
-            "请先把压缩包完整解压到一个文件夹，再双击其中的 智图魔方.exe。\n"
-            f"当前目录：{root}"
+            _failure_text(
+                "未找到内置 Python（runtime\\pythonw.exe）。\n"
+                "请先把压缩包完整解压到一个文件夹，再双击其中的 智图魔方.exe。\n"
+                f"当前目录：{root}",
+                log_path,
+            )
         )
         return 1
     env = os.environ.copy()
@@ -226,7 +274,7 @@ def main() -> int:
     try:
         url, error = _wait_with_progress(proc, status_file, log_path)
         if not url:
-            _message(error)
+            _message(_failure_text(error, log_path))
             return 1
         _open_local_ui(url)
     finally:

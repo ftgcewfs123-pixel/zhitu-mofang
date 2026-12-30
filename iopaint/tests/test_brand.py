@@ -9,7 +9,7 @@ def test_brand_is_single_source():
     assert brand["upstream"]["name"] == "IOPaint"
     assert brand["upstream"]["license"] == "Apache-2.0"
     assert brand["upstream"]["commit"]
-    assert brand["version"] == "0.1.1"
+    assert brand["version"] == "0.1.2"
 
 
 def test_only_loopback_urls_may_be_opened():
