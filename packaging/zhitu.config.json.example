@@ -1,0 +1,13 @@
+{
+  "model": "lama",
+  "device": "cpu",
+  "port": 17356,
+  "enable_interactive_seg": false,
+  "enable_remove_bg": false,
+  "enable_realesrgan": false,
+  "enable_gfpgan": false,
+  "enable_restoreformer": false,
+  "enable_anime_seg": false,
+  "input": null,
+  "output_dir": null
+}

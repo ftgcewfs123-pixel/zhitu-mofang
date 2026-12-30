@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  font-family: "Inter", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
+  overflow: hidden;
+}
+
+@supports (font-variation-settings: normal) {
+  html {
+    font-family: "Inter var", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  }
+}
+
+.react-transform-wrapper {
+  display: grid !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.react-photo-album {
+  padding: 8px;
+}
+
+.react-photo-album--photo {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  user-select: none;
+  border-radius: 8px;
+
+  transition: transform 0.25s, visibility 0.25s ease-in;
+}
+
+.react-photo-album--photo:hover {
+  border: 1px solid var(--border);
+  transform: scale(1.03);
+}
+
+
+.icon-button-icon-wrapper svg {
+  stroke-width: 1px;
+}
+
+@layer base {
+  :root,
+  .dark,
+  [data-theme='dark'] {
+    --background: 220 16% 14%;
+    --foreground: 210 20% 96%;
+
+    --card: 220 16% 17%;
+    --card-foreground: 210 20% 96%;
+
+    --popover: 220 16% 16%;
+    --popover-foreground: 210 20% 96%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 220 12% 22%;
+    --secondary-foreground: 210 20% 96%;
+
+    --muted: 220 12% 20%;
+    --muted-foreground: 215 14% 72%;
+
+    --accent: 217 32% 26%;
+    --accent-foreground: 210 40% 96%;
+
+    --destructive: 0 62% 46%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 220 10% 28%;
+    --input: 220 10% 28%;
+    --ring: 217 91% 60%;
+
+    --radius: 0.6rem;
+  }
+}
+ 
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
